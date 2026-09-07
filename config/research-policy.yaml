@@ -1,0 +1,585 @@
+version: "1.0"
+
+metadata:
+  brand: "Oddly Technical"
+  policy_type: "research_and_fact_verification_policy"
+  last_verified_at: "2026-09-08"
+  mutable_by_harness: false
+
+principles:
+  - "Truth over speed."
+  - "Primary sources over summaries."
+  - "Fresh evidence for changing topics."
+  - "Every important claim must be traceable."
+  - "Trend signals are evidence of interest, not proof of truth."
+  - "Search popularity must never substitute for factual verification."
+
+source_hierarchy:
+
+  tier_a_primary:
+    trust: "highest"
+
+    examples:
+      - official product documentation
+      - official company announcements
+      - government publications
+      - technical standards
+      - original datasets
+      - original research papers
+      - court or regulatory documents
+      - official developer documentation
+
+    use_for:
+      - product capabilities
+      - technical specifications
+      - platform rules
+      - release information
+      - official statistics
+      - standards
+      - first-party claims
+
+  tier_b_authoritative:
+    trust: "high"
+
+    examples:
+      - peer-reviewed journals
+      - recognized academic institutions
+      - professional technical organizations
+      - established research institutes
+
+    use_for:
+      - scientific mechanisms
+      - technical explanations
+      - historical research
+      - independent validation
+
+  tier_c_reputable_reporting:
+    trust: "medium_high"
+
+    examples:
+      - established technology journalism
+      - established mainstream journalism
+      - specialist industry publications
+
+    use_for:
+      - current events
+      - company developments
+      - expert reporting
+      - secondary confirmation
+
+  tier_d_secondary_explainers:
+    trust: "medium"
+
+    examples:
+      - reputable technical blogs
+      - established educational websites
+      - expert explainers
+
+    use_for:
+      - context
+      - examples
+      - explanation support
+
+    restriction:
+      - "Do not use as sole evidence for important changing claims when a primary source exists."
+
+  tier_e_community:
+    trust: "low_for_facts"
+
+    examples:
+      - Reddit
+      - forums
+      - social media posts
+      - YouTube comments
+      - community discussions
+
+    use_for:
+      - audience questions
+      - anecdotal experiences
+      - sentiment
+      - topic discovery
+      - common misconceptions
+
+    prohibited_use:
+      - establishing important factual claims
+      - confirming product capabilities
+      - confirming breaking news alone
+
+source_selection:
+
+  rules:
+    - "Use the highest available source tier."
+    - "Prefer direct source pages over search-result snippets."
+    - "Open and inspect the actual source before relying on it."
+    - "Prefer sources that clearly show publication or update dates."
+    - "Avoid anonymous or unverifiable sources for factual claims."
+    - "Avoid circular sourcing where multiple articles repeat the same original report."
+
+  independence_check:
+    required_for:
+      - breaking_news
+      - disputed_claim
+      - safety_relevant_claim
+      - major_statistics
+
+    rule:
+      - "Multiple sources count as independent only when they do not originate from the same underlying claim or press release."
+
+freshness_classes:
+
+  evergreen:
+    examples:
+      - basic networking concepts
+      - computing fundamentals
+      - established historical technology
+      - mathematical concepts
+
+    preferred_source_age:
+      years: 5
+
+    rule:
+      - "Older authoritative sources may remain valid when the underlying concept has not changed."
+
+  slowly_changing:
+    examples:
+      - hardware standards
+      - mature software architecture concepts
+      - established platform behavior
+
+    preferred_source_age:
+      months: 18
+
+    rule:
+      - "Verify that newer standards or product changes have not superseded the source."
+
+  changing:
+    examples:
+      - software features
+      - AI model capabilities
+      - product specifications
+      - platform policies
+      - pricing
+      - supported regions
+
+    preferred_source_age:
+      days: 30
+
+    rule:
+      - "Require a current first-party source when available."
+
+  fast_moving:
+    examples:
+      - cybersecurity incidents
+      - product launches
+      - major outages
+      - breaking company news
+      - active AI announcements
+
+    preferred_source_age:
+      days: 7
+
+    rule:
+      - "Check publication timestamp and whether the situation has materially changed."
+
+  breaking:
+    preferred_source_age:
+      hours: 24
+
+    requirements:
+      - "Use primary confirmation where available."
+      - "Use at least one additional credible independent source when practical."
+      - "Explicitly record unresolved uncertainty."
+
+claim_types:
+
+  factual:
+    requirements:
+      - source_required
+      - confidence_required
+      - fact_checker_review_required
+
+  numerical:
+    requirements:
+      - source_required
+      - unit_required
+      - date_or_period_required
+      - calculation_check_required
+
+  comparative:
+    requirements:
+      - comparison_basis_required
+      - time_period_required
+      - avoid_unqualified_superlatives
+
+  predictive:
+    rules:
+      - "Label as forecast, estimate, or scenario."
+      - "Never present prediction as established fact."
+
+  opinion:
+    rules:
+      - "Clearly distinguish editorial interpretation from factual evidence."
+
+  anecdotal:
+    rules:
+      - "Do not generalize an anecdote into a population-level claim."
+
+claim_provenance:
+
+  required_for:
+    - major factual claims
+    - statistics
+    - technical specifications
+    - current product features
+    - platform rules
+    - scientific claims
+
+  schema:
+    claim_id: "unique_id"
+    claim_text: "exact normalized claim"
+    claim_type: "factual|numerical|comparative|predictive|opinion|anecdotal"
+    source_url: "required"
+    source_title: "required"
+    source_publisher: "required"
+    source_tier: "A|B|C|D|E"
+    publication_date: "when available"
+    accessed_at: "required"
+    verified_at: "required"
+    confidence: "low|medium|high"
+    notes: "optional"
+
+  rules:
+    - "One source may support multiple claims, but each claim must explicitly reference it."
+    - "Never store a source without recording what it supports."
+    - "Retain provenance even after publication."
+
+minimum_evidence:
+
+  ordinary_evergreen_claim:
+    preferred:
+      - one_tier_a_or_b_source
+
+    fallback:
+      - two_credible_independent_sources
+
+  important_current_claim:
+    preferred:
+      - one_current_tier_a_source
+      - one_independent_confirmation_when_practical
+
+  breaking_or_disputed_claim:
+    required:
+      - primary_or_authoritative_confirmation
+      - second_independent_credible_source
+
+  numerical_claim:
+    required:
+      - traceable_original_dataset_or_primary_source_when_available
+
+  rule:
+    - "Source count alone never overrides source quality."
+
+contradiction_handling:
+
+  if_sources_disagree:
+    actions:
+      - identify_exact_disagreement
+      - prioritize_primary_and_more_recent_evidence
+      - check_definition_or_time_period_differences
+      - preserve_both_positions_when_uncertainty_is_real
+      - reduce_claim_confidence
+      - escalate_to_human_review_if_material
+
+  prohibited:
+    - silently_choose_the_more_exciting_claim
+    - average_incompatible_numbers
+    - hide_material_uncertainty
+
+fact_check_pipeline:
+
+  stages:
+    - extract_claims
+    - classify_claims
+    - map_claims_to_sources
+    - verify_source_quality
+    - verify_freshness
+    - verify_numbers
+    - detect_contradictions
+    - assign_confidence
+    - generate_fact_check_report
+
+  separation:
+    rule:
+      - "Script generation and fact checking must run as separate logical stages."
+      - "The fact checker should receive the script plus source dossier, not simply trust the script generator."
+
+  failure_behavior:
+    high_impact_failed_claim:
+      action: "block_script"
+
+    low_impact_failed_claim:
+      action:
+        - remove_claim
+        - rewrite_claim
+        - lower_certainty
+
+trend_research:
+
+  google_trends:
+
+    allowed_use:
+      - relative_interest
+      - regional_interest
+      - rising_queries
+      - comparative_interest
+      - seasonality_signal
+
+    interpretation:
+      - "Values are normalized relative interest, not absolute search volume."
+      - "A value of 100 represents peak relative interest in the selected context."
+      - "Equal trend scores across regions do not imply equal total search counts."
+
+    topic_vs_term:
+      rule:
+        - "Use Google Trends Topics when measuring broad conceptual interest when a valid topic exists."
+        - "Use exact search terms when testing specific wording or newly emerging phrases."
+
+    prohibited:
+      - treating_trends_score_as_view_forecast
+      - treating_trends_score_as_absolute_demand
+      - using_one_spike_as_proof_of_sustained_interest
+
+  youtube:
+
+    signals:
+      - search_results
+      - recent_video_activity
+      - topic_interest
+      - competition
+      - search_predictions
+      - historical_channel_performance
+
+    rules:
+      - "Do not assume the most-viewed search result is the most relevant opportunity."
+      - "Search opportunity must consider relevance, competition, quality, and original angle."
+      - "Search predictions are topic-discovery clues, not verified facts."
+
+  cross_signal_rule:
+    - "A topic becomes stronger when multiple independent demand signals agree."
+    - "No single trend tool should determine publication."
+
+topic_research:
+
+  candidate_dossier_required:
+    - topic
+    - topic_family
+    - proposed_angle
+    - viewer_question
+    - curiosity_gap
+    - why_now
+    - freshness_class
+    - demand_signals
+    - competition_notes
+    - strongest_verified_fact
+    - available_primary_sources
+    - risks
+    - copyright_dependency
+    - originality_opportunity
+    - research_confidence
+
+  rejection_conditions:
+    - no_verifiable_core_claim
+    - weak_or_untraceable_sources
+    - no_original_angle
+    - excessive_dependency_on_third_party_copyrighted_footage
+    - stale_current_event
+    - misleading_topic_premise
+    - topic_outside_brand_scope
+
+search_behavior:
+
+  query_generation:
+    required_variants:
+      - exact_topic_query
+      - primary_source_query
+      - recent_news_query_when_relevant
+      - counterclaim_or_debunk_query_when_relevant
+
+  rules:
+    - "Do not search only for evidence supporting the initial hypothesis."
+    - "For surprising claims, actively search for disconfirming evidence."
+    - "Use alternative wording to reduce search bias."
+
+  snippet_policy:
+    - "Search snippets may guide navigation but cannot be used as final evidence when the full source is accessible."
+
+numerical_verification:
+
+  requirements:
+    - preserve_original_units
+    - preserve_time_period
+    - preserve_geographic_scope
+    - verify_denominator
+    - verify_percentage_base
+    - recalculate_derived_numbers
+
+  rules:
+    - "Never compare nominal values from different periods without context."
+    - "Never convert relative change into percentage points incorrectly."
+    - "Clearly label estimates."
+
+scientific_and_technical_topics:
+
+  preferred_sources:
+    - original_papers
+    - standards
+    - official_documentation
+    - recognized_academic_sources
+
+  rules:
+    - "Distinguish laboratory findings from real-world deployment."
+    - "Distinguish prototype capability from commercially available capability."
+    - "Do not imply scientific consensus from a single study."
+    - "Do not overstate preprints."
+
+cybersecurity:
+
+  research_goal:
+    - defensive_explanation
+    - awareness
+    - mechanism_understanding
+    - prevention
+
+  source_priority:
+    - vendor_security_advisories
+    - CERT_or_CISA_style_authorities
+    - official_CVE_sources
+    - reputable_security_researchers
+
+  rules:
+    - "Confirm vulnerability status and affected versions."
+    - "Avoid sensationalizing unverified breach claims."
+    - "Do not turn research into operational abuse instructions."
+
+AI_topics:
+
+  primary_sources:
+    - official_model_cards
+    - official_documentation
+    - official_release_notes
+    - peer_reviewed_or_original_research
+
+  rules:
+    - "Separate announced capability from independently demonstrated capability."
+    - "Separate benchmark performance from real-world usefulness."
+    - "Record model/version/date."
+    - "Do not describe outdated model capability as current."
+
+product_and_platform_topics:
+
+  rules:
+    - "Use current official documentation for supported features."
+    - "Record region limitations where relevant."
+    - "Record rollout status when a feature is not universally available."
+    - "Do not infer availability from screenshots or isolated user reports."
+
+research_artifacts:
+
+  per_topic_folder:
+    required:
+      - dossier.json
+      - claims.json
+      - sources.json
+      - fact-check.json
+
+  optional:
+    - notes.md
+    - saved_source_metadata.json
+
+  example_structure: |
+    research/
+      topic-id/
+        dossier.json
+        claims.json
+        sources.json
+        fact-check.json
+        notes.md
+
+source_record:
+
+  required_fields:
+    - source_id
+    - url
+    - title
+    - publisher
+    - source_tier
+    - accessed_at
+    - publication_date_when_available
+    - freshness_class
+    - claims_supported
+
+  optional_fields:
+    - author
+    - archived_reference
+    - license
+    - notes
+
+confidence_model:
+
+  high:
+    conditions:
+      - authoritative_source
+      - freshness_passed
+      - no_material_contradiction
+      - claim_directly_supported
+
+  medium:
+    conditions:
+      - credible_secondary_support
+      - minor_uncertainty
+      - primary_source_unavailable
+
+  low:
+    action:
+      - "Do not publish as established fact."
+
+human_review_required:
+
+  always:
+    - unresolved_source_conflict
+    - potentially_defamatory_claim
+    - breaking_claim_without_clear_primary_confirmation
+    - highly_sensitive_real_world_claim
+    - major_statistic_with_unclear_methodology
+    - low_confidence_core_claim
+
+research_efficiency:
+
+  stop_conditions:
+    - core_claims_high_confidence
+    - material_counterclaims_checked
+    - freshness_satisfied
+    - enough_evidence_for_script
+
+  rule:
+    - "Do not collect sources endlessly after decision-quality evidence is reached."
+    - "Research depth should scale with claim risk and complexity."
+
+auditability:
+
+  required:
+    - record_research_timestamp
+    - record_queries_used
+    - record_selected_sources
+    - record_rejected_sources_when_material
+    - preserve_claim_source_mapping
+    - preserve_fact_check_result
+
+  principle:
+    - "A future reviewer should be able to understand why the harness believed a claim was publishable."
+
+core_rule:
+  - "Discover broadly."
+  - "Verify narrowly."
+  - "Trace every important claim."
+  - "Publish uncertainty honestly."

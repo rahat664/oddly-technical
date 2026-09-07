@@ -1,0 +1,656 @@
+version: "1.0"
+
+metadata:
+  brand: "Oddly Technical"
+  policy_type: "asset_acquisition_and_rights_policy"
+  last_verified_at: "2026-09-08"
+  mutable_by_harness: false
+
+principles:
+  - "Rights before aesthetics."
+  - "Prefer original visuals over third-party assets."
+  - "Every external asset must be traceable."
+  - "A free download is not automatically a safe commercial license."
+  - "When rights are unclear, do not use the asset."
+  - "Cross-platform rights matter because the same master may publish to YouTube and Facebook."
+
+asset_priority:
+
+  order:
+    - original_motion_graphics
+    - original_diagrams
+    - original_typography
+    - original_generated_illustrations
+    - licensed_stock_video
+    - licensed_stock_image
+    - public_domain_media
+    - attribution_based_open_media
+
+  rule:
+    - "Third-party stock should support the explanation, not define the entire channel aesthetic."
+
+prohibited_sources:
+
+  always_block:
+    - random_google_images
+    - bing_image_downloads_without_verified_source
+    - youtube_video_rips
+    - tiktok_rips
+    - instagram_rips
+    - facebook_video_rips
+    - pinterest_downloads
+    - unknown_stock_sites
+    - assets_without_license_information
+    - private_Neura_assets
+    - Neura_internal_UI
+    - Neura_admin_screenshots
+    - unreleased_Neura_material
+    - customer_data
+    - copyrighted_memes_without_valid_rights
+
+stock_providers:
+
+  pexels:
+
+    enabled: true
+    priority: 1
+
+    media:
+      - photo
+      - video
+
+    commercial_use: true
+    modification_allowed: true
+    attribution_required_by_content_license: false
+
+    API:
+      allowed: true
+
+      default_limits:
+        requests_per_hour: 200
+        requests_per_month: 20000
+
+      cache:
+        recommended_hours: 24
+
+      compliance:
+        - "Show a clear Pexels link inside the harness asset-search interface."
+        - "Credit photographer inside the harness interface when practical."
+        - "Do not replicate Pexels as a stock-library product."
+        - "Respect rate limits."
+        - "Never expose API key client-side."
+
+    restrictions:
+      - "Do not imply that identifiable people endorse Oddly Technical."
+      - "Do not portray identifiable people offensively or misleadingly."
+      - "Do not redistribute stock assets as standalone stock."
+      - "Do not use stock imagery as Oddly Technical trademarks or logos."
+
+  pixabay:
+
+    enabled: true
+    priority: 2
+
+    media:
+      - photo
+      - video
+      - illustration
+      - vector
+      - sound_effect
+      - music
+
+    commercial_use: true
+    modification_allowed: true
+    attribution_required_by_content_license: false
+
+    API:
+      allowed: true
+
+      default_limit:
+        requests_per_60_seconds: 100
+
+      cache:
+        mandatory_hours: 24
+
+      hotlinking:
+        permanent_image_hotlinking_allowed: false
+
+      rules:
+        - "Download selected media locally before production."
+        - "Do not systematically mass-download assets."
+        - "Respect human-request-oriented API behavior."
+
+    restrictions:
+      - "Do not redistribute content standalone."
+      - "Do not use recognizable brands or trademarks in misleading commercial contexts."
+      - "Check personality, property, trademark, and privacy concerns separately."
+      - "Do not use content misleadingly or illegally."
+
+  unsplash:
+
+    enabled: true
+    priority: 3
+
+    media:
+      - photo
+
+    commercial_use: true
+    modification_allowed: true
+    attribution_required_by_content_license: false
+
+    API:
+      allowed: true
+
+      compliance:
+        preview:
+          - "Use hotlinked photo.urls returned by the API."
+
+        download_selection:
+          - "Trigger photo.links.download_location when a photo is selected for use."
+
+        interface_attribution:
+          required: true
+          include:
+            - photographer_name
+            - photographer_profile_link
+            - Unsplash_link
+          utm_parameters_required: true
+
+      credentials:
+        - "Access Key and Secret Key must remain server-side."
+
+      restrictions:
+        - "Do not automate Unsplash into a competing stock-photo service."
+        - "Do not use the API as a mass-download mechanism."
+
+    depicted_rights:
+      review_required_for:
+        - recognizable_people
+        - trademarks
+        - logos
+        - copyrighted_artwork
+        - private_property
+
+      rule:
+        - "The Unsplash copyright license does not automatically clear all depicted third-party rights."
+
+  wikimedia_commons:
+
+    enabled: true
+    priority: 4
+
+    media:
+      - photo
+      - illustration
+      - diagram
+      - historical_media
+      - audio
+      - video
+
+    commercial_use:
+      value: "depends_on_file_license"
+
+    attribution:
+      value: "depends_on_file_license"
+
+    rules:
+      - "Inspect the individual file description page."
+      - "Record exact license version."
+      - "Record creator or author."
+      - "Record attribution requirements."
+      - "Record license-link requirement."
+      - "Record ShareAlike requirement."
+      - "Prefer public-domain or simple permissive licenses when equivalent material exists."
+      - "Never assume Commons means unrestricted."
+
+    allowed_license_classes:
+      - public_domain
+      - CC0
+      - CC_BY
+      - CC_BY_SA
+
+    manual_review_required:
+      - unusual_license
+      - unclear_authorship
+      - unclear_public_domain_status
+      - personality_rights_concern
+      - trademark_concern
+
+original_generated_assets:
+
+  enabled: true
+
+  preferred_for:
+    - abstract_technology
+    - humorous_metaphor
+    - diagrams
+    - non_realistic_illustrations
+    - decorative_backgrounds
+
+  requirements:
+    - "Do not imitate a specific living artist's work."
+    - "Do not generate misleading evidence."
+    - "Do not generate fake screenshots presented as real interfaces."
+    - "Do not recreate Neura internal products."
+    - "Track generation method and prompt metadata where practical."
+
+  realistic_media:
+    rule:
+      - "Route through platform AI disclosure policy before publication."
+
+motion_graphics:
+
+  enabled: true
+  priority: "highest"
+
+  preferred_components:
+    - SVG_icons
+    - vector_shapes
+    - arrows
+    - signal_lines
+    - charts
+    - timelines
+    - device_silhouettes
+    - abstract_networks
+    - typography
+    - original_simple_cartoon_elements
+
+  rights:
+    - "Only use icons, fonts, and templates with verified commercial-use rights."
+
+music_policy:
+
+  default:
+    background_music_required: false
+
+  principle:
+    - "No music is better than uncertain music rights."
+
+  preferred_order:
+    - original_or_procedural_music
+    - clearly_cross_platform_licensed_music
+    - Pixabay_music_without_Content_ID
+    - Pixabay_music_with_Content_ID_only_if_necessary
+    - YouTube_Audio_Library_for_YouTube_specific_render_only
+
+  pixabay_music:
+
+    allowed: true
+
+    commercial_video_use: true
+
+    attribution_required: false
+
+    content_id:
+      possible: true
+
+      preferred_filter:
+        avoid_content_id_registered: true
+
+      if_registered_track_used:
+        required:
+          - save_track_url
+          - save_creator
+          - save_license_evidence
+          - save_download_timestamp
+          - flag_for_claim_monitoring
+
+    rule:
+      - "A Content ID claim is possible even when usage is licensed."
+
+  youtube_audio_library:
+
+    allowed: true
+
+    use_scope:
+      default: "YouTube_only"
+
+    cross_platform_master:
+      allowed: false
+
+    exception:
+      rule:
+        - "Use cross-platform only when the specific track's underlying license independently permits it."
+
+    attribution:
+      rule:
+        - "If a Creative Commons Audio Library track requires attribution, place the required attribution in the YouTube description."
+
+    benefit:
+      - "YouTube identifies Audio Library music and sound effects as copyright-safe for YouTube."
+
+  soundtrack_selection:
+
+    rules:
+      - "Music must not overpower narration."
+      - "Avoid trend-chasing copyrighted songs."
+      - "Avoid tracks whose license cannot be archived."
+      - "Avoid Content ID registered tracks when a comparable non-registered track exists."
+
+sound_effects:
+
+  allowed_sources:
+    - original
+    - procedural
+    - Pixabay
+    - YouTube_Audio_Library_for_YouTube_specific_use
+    - other_explicitly_verified_sources
+
+  rules:
+    - "Treat sound effects as licensed assets, not as trivial exceptions."
+
+fonts:
+
+  requirements:
+    - commercial_use_allowed
+    - embedding_or_rendering_allowed
+    - license_recorded
+
+  preferred:
+    - SIL_Open_Font_License
+    - Apache_2_licensed_fonts
+    - other_verified_open_fonts
+
+  prohibited:
+    - downloaded_fonts_with_unknown_license
+    - personal_use_only_fonts
+
+icons:
+
+  requirements:
+    - commercial_use_allowed
+    - attribution_requirement_known
+    - redistribution_terms_known
+
+  preferred:
+    - self_created_SVG
+    - permissively_licensed_icon_sets
+
+  rule:
+    - "Do not assume an icon is free because it appears in a search result."
+
+people_and_faces:
+
+  identifiable_people:
+
+    review_required: true
+
+    avoid_for:
+      - crime_allegations
+      - hacking_examples
+      - medical_claims
+      - embarrassing_scenarios
+      - deceptive_endorsements
+      - controversial_behavior
+
+    preferred:
+      - generic_non_identifiable_visual
+      - silhouette
+      - illustration
+      - abstract_character
+
+  public_figures:
+
+    rule:
+      - "Use editorially relevant licensed imagery only when necessary."
+      - "Do not imply endorsement."
+
+brands_and_products:
+
+  visible_logo:
+    review_required: true
+
+  rules:
+    - "Use brand marks only when genuinely necessary to explain the topic."
+    - "Do not use third-party brand marks as Oddly Technical branding."
+    - "Do not imply sponsorship or affiliation."
+    - "Prefer generic device imagery where brand identity is irrelevant."
+
+asset_search:
+
+  generated_search_terms:
+
+    required:
+      - primary_visual_query
+      - secondary_visual_query
+      - abstract_fallback_query
+
+  example:
+    primary_visual_query: "wifi router living room"
+    secondary_visual_query: "wireless signal home"
+    abstract_fallback_query: "network signal technology"
+
+  rules:
+    - "Search terms must describe the scene, not copyrighted style names."
+    - "Avoid searching for copyrighted movie or TV footage as production assets."
+
+selection_scoring:
+
+  dimensions:
+
+    semantic_relevance:
+      weight: 30
+
+    vertical_crop_suitability:
+      weight: 20
+
+    resolution:
+      weight: 10
+
+    visual_quality:
+      weight: 15
+
+    brand_fit:
+      weight: 10
+
+    rights_confidence:
+      weight: 15
+
+  minimum_rights_confidence: "high"
+
+  rule:
+    - "Rights confidence cannot be compensated for by visual quality."
+
+orientation:
+
+  shorts:
+
+    preferred:
+      - portrait
+      - vertical_video
+
+    landscape_assets:
+      allowed: true
+
+      condition:
+        - safe_crop_possible
+        - subject_not_cut
+        - resolution_sufficient
+
+  long_form:
+    preferred:
+      - landscape
+
+quality_requirements:
+
+  images:
+
+    preferred_minimum:
+      width: 1920
+      height: 1080
+
+    short_crop:
+      minimum_effective_vertical_resolution: 1080
+
+  video:
+
+    preferred_resolution:
+      min: "1080p"
+
+    preferred_frame_rate:
+      min: 24
+
+  rules:
+    - "Do not upscale visibly poor-quality stock unless no alternative exists."
+    - "Reject assets with embedded watermarks."
+
+asset_download_pipeline:
+
+  stages:
+    - search
+    - inspect_metadata
+    - rights_precheck
+    - rank_candidates
+    - select_asset
+    - execute_provider_required_download_tracking
+    - download_local_copy
+    - compute_hash
+    - create_asset_record
+    - run_visual_safety_check
+    - approve_for_project
+
+  fail_behavior:
+    - try_next_provider
+    - use_original_motion_graphic
+    - generate_original_illustration
+    - request_human_review
+
+  prohibited:
+    - silently_using_unknown_asset
+
+duplicate_control:
+
+  content_hash:
+    enabled: true
+
+  perceptual_hash:
+    enabled: true
+
+  rules:
+    - "Avoid overusing the same visual asset across recent videos."
+    - "Flag repeated asset usage within the last 20 published videos."
+
+local_cache:
+
+  enabled: true
+
+  folders:
+    provider_cache: "../../assets/cache/"
+    approved_assets: "../../assets/approved/"
+    project_assets: "../../projects/"
+
+  rules:
+    - "Separate provider search cache from approved production assets."
+    - "Do not rely permanently on remote URLs for final rendering."
+
+asset_record:
+
+  required_fields:
+    - asset_id
+    - provider
+    - provider_asset_id_when_available
+    - media_type
+    - local_path
+    - original_url
+    - creator
+    - creator_profile_url_when_available
+    - license_name
+    - license_url
+    - attribution_required
+    - required_attribution_text_when_applicable
+    - downloaded_at
+    - license_checked_at
+    - file_hash
+    - rights_confidence
+    - content_id_status_when_audio
+    - projects_used_in
+
+  optional_fields:
+    - model_release_status
+    - property_release_status
+    - visible_trademarks
+    - notes
+    - license_snapshot_path
+
+license_evidence:
+
+  required: true
+
+  save_when_practical:
+    - provider_license_URL
+    - asset_page_URL
+    - creator_information
+    - screenshot_or_html_snapshot_of_license
+    - download_date
+
+  rule:
+    - "Licenses can change. Preserve evidence of the terms under which the asset was obtained."
+
+attribution_engine:
+
+  enabled: true
+
+  output:
+    - video_description_attribution_block
+    - project_credits_file
+
+  behavior:
+    - "Generate attribution only when required or intentionally desired."
+    - "Never omit required Creative Commons attribution."
+    - "Do not clutter descriptions with unnecessary attribution when the license does not require it."
+
+cross_platform_validation:
+
+  required_before_master_render: true
+
+  check:
+    - YouTube_allowed
+    - Facebook_allowed
+    - commercial_use_allowed
+    - modification_allowed
+    - music_cross_platform_allowed
+
+  result:
+
+    if_all_pass:
+      output: "cross_platform_master"
+
+    if_youtube_only:
+      output: "YouTube_specific_render"
+
+    if_facebook_only:
+      output: "Facebook_specific_render"
+
+    if_unclear:
+      output: "blocked"
+
+human_review_required:
+
+  always:
+    - unclear_license
+    - recognizable_person_in_sensitive_context
+    - visible_brand_in_sensitive_context
+    - unclear_Wikimedia_license
+    - copyrighted_artwork_visible
+    - Content_ID_music_selected
+    - asset_removed_from_source_before_publication
+    - unclear_model_or_property_rights
+
+copyright_incident_response:
+
+  if_claim_detected:
+    actions:
+      - preserve_claim_details
+      - identify_asset
+      - inspect_license_evidence
+      - avoid_public_release_until_reviewed_when_material
+      - replace_asset_when_easier_and_safer
+
+  principle:
+    - "Winning a dispute is less valuable than avoiding unnecessary disputes."
+
+core_rule:
+  - "Search automatically."
+  - "Download automatically."
+  - "License automatically where rules are clear."
+  - "Block automatically when rights are unclear."

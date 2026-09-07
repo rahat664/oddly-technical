@@ -1,0 +1,38 @@
+{
+  "name": "oddly-technical-harness",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Local AI content production harness for Oddly Technical",
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "dev": "tsx src/index.ts",
+    "health": "tsx src/cli/health.ts",
+    "db:init": "tsx src/cli/db-init.ts",
+    "job:create": "tsx src/cli/job-create.ts",
+    "job:transition": "tsx src/cli/job-transition.ts",
+    "stage:start": "tsx src/cli/stage-start.ts",
+    "stage:advance": "tsx src/cli/stage-advance.ts",
+    "approval:decide": "tsx src/cli/approval-decide.ts",
+    "topic:evaluate": "tsx src/cli/topic-evaluate.ts",
+    "research:add-source": "tsx src/cli/research-add-source.ts",
+    "research:extract-claims": "tsx src/cli/research-extract-claims.ts",
+    "typecheck": "tsc --noEmit",
+    "build": "tsc -p tsconfig.json",
+    "start": "node dist/index.js"
+  },
+  "dependencies": {
+    "better-sqlite3": "^13.0.3",
+    "cheerio": "^1.2.0",
+    "yaml": "^2.9.0",
+    "zod": "^4.5.4"
+  },
+  "devDependencies": {
+    "@types/better-sqlite3": "^9.6.0",
+    "@types/node": "^26.4.1",
+    "tsx": "^4.23.13",
+    "typescript": "^7.0.2"
+  }
+}

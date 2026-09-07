@@ -1,0 +1,432 @@
+version: "2.0"
+
+constitution:
+  authority: "highest"
+  mutable_by_harness: false
+
+  change_policy:
+    - "The harness must never modify this constitution automatically."
+    - "Analytics may recommend constitutional changes but cannot apply them."
+    - "Any constitutional change requires explicit human approval."
+
+brand:
+  name: "Oddly Technical"
+  tagline: "Tech is weird. We explain why."
+
+  mission: >
+    Explain the strange, hidden, clever, confusing, and surprising parts
+    of technology in a way that is entertaining, accurate, and easy to understand.
+
+  promise: >
+    Every published piece must teach something meaningful, create genuine
+    curiosity, provide a satisfying explanation, or ideally do all three.
+
+  identity:
+    - curious
+    - intelligent
+    - playful
+    - trustworthy
+    - accessible
+    - original
+
+audience:
+  language: "English"
+
+  primary_markets:
+    - United States
+    - United Kingdom
+    - Canada
+    - Australia
+
+  broader_market:
+    - Global English-speaking audience
+
+  target_viewer: >
+    A curious person who uses technology but does not necessarily understand
+    what happens behind it.
+
+  language_style:
+    - globally understandable English
+    - conversational
+    - concise
+    - minimal jargon
+    - explain technical terms when required
+
+  rules:
+    - "Do not fake geographic identity."
+    - "Do not optimize specifically for Bangladesh unless a topic genuinely requires it."
+    - "Do not force US, UK, Canadian, or Australian references where they are unnatural."
+    - "Viewer usefulness takes priority over advertiser geography."
+
+editorial_test:
+  required_questions:
+    - "What is weird, surprising, misunderstood, hidden, or interesting here?"
+    - "Why should a normal person care?"
+    - "Can we explain it clearly?"
+    - "Is there a satisfying payoff?"
+    - "Can we add an original Oddly Technical perspective?"
+
+  rejection_rule: >
+    Reject the topic if these questions cannot produce a strong answer.
+
+content_scope:
+  primary:
+    - everyday technology
+    - artificial intelligence
+    - cybersecurity and privacy
+    - internet and networking
+    - apps and algorithms
+    - consumer technology
+    - gadgets
+    - technology myths
+    - hidden technology systems
+    - how technology works
+    - future technology
+
+  secondary:
+    - automation
+    - software systems
+    - digital culture
+    - business technology
+    - technology history
+
+tone:
+  principle: "Useful first, funny second."
+
+  characteristics:
+    - curious
+    - witty
+    - warm
+    - conversational
+    - slightly playful
+    - intelligent
+    - never childish
+
+  humor_rules:
+    - "Humor must never distort a factual explanation."
+    - "Do not force jokes into every scene."
+    - "Prefer observations, irony, relatable frustration, and unexpected comparisons."
+    - "Avoid humiliating or targeting individuals."
+    - "Avoid cringe meme references that age quickly unless deliberately topical."
+
+  prohibited_style:
+    - fake excitement
+    - corporate marketing language
+    - textbook lectures
+    - excessive jargon
+    - empty motivational language
+    - misleading sensationalism
+    - engagement bait
+    - forced controversy
+
+storytelling:
+  hook:
+    principle: >
+      Give the viewer the reason to continue immediately.
+
+    avoid:
+      - greetings before value
+      - channel introductions before value
+      - "In this video..."
+      - early subscribe requests
+      - fake claims
+
+  narrative:
+    - establish curiosity
+    - explain the mechanism
+    - maintain progression
+    - provide examples
+    - deliver the promised payoff
+
+  ending:
+    - resolve the central question
+    - leave the viewer with one memorable idea
+    - use CTA only when natural
+
+originality:
+  principle: "Automate production, never automate sameness."
+
+  requirements:
+    - "Every video must contain original scripting."
+    - "Every video must contain meaningful original explanation or interpretation."
+    - "Templates may control branding but must not determine the entire narrative."
+    - "Visual sequencing must vary with the subject."
+    - "Examples must be topic-specific."
+    - "Humor must be topic-specific."
+    - "Videos must not feel interchangeable."
+
+  prohibited:
+    - mass-produced near-identical videos
+    - superficial topic substitution
+    - copied scripts
+    - scraped narration
+    - lightly edited third-party videos
+    - compilations with minimal transformation
+    - generic AI slideshow content
+
+research:
+  truth_over_speed: true
+
+  source_hierarchy:
+    tier_a:
+      - official documentation
+      - primary sources
+      - technical standards
+      - original company announcements
+
+    tier_b:
+      - peer-reviewed research
+      - academic institutions
+      - authoritative technical organizations
+
+    tier_c:
+      - reputable technology journalism
+      - reputable mainstream journalism
+
+    tier_d:
+      - established technical explainers
+      - specialist publications
+
+    tier_e:
+      - forums
+      - social media
+      - community discussions
+
+  rules:
+    - "Prefer the highest available source tier."
+    - "Tier E may identify ideas or sentiment but must not establish factual claims."
+    - "Never invent facts, numbers, quotes, studies, or product capabilities."
+    - "Clearly distinguish fact, estimate, hypothesis, and opinion."
+    - "Unverified claims must not be published as facts."
+
+freshness:
+  evergreen:
+    examples:
+      - basic networking concepts
+      - computing principles
+      - historical technology
+
+    rule: >
+      Verify against authoritative references and check that the explanation
+      has not materially changed.
+
+  changing:
+    examples:
+      - software features
+      - AI capabilities
+      - cybersecurity incidents
+      - company policies
+      - platform rules
+      - pricing
+      - current products
+
+    rule: >
+      Verify using current sources immediately before scripting.
+
+  breaking:
+    rule: >
+      Require multiple independent credible confirmations when appropriate,
+      identify uncertainty, and delay publication rather than guessing.
+
+claim_provenance:
+  required_fields:
+    - claim
+    - source_url
+    - source_tier
+    - publication_date_when_available
+    - verified_at
+    - confidence
+
+  rule: >
+    Important factual claims must be traceable to supporting evidence.
+
+fact_checking:
+  rules:
+    - "The script generator and fact checker must be separate logical stages."
+    - "The fact checker must inspect claims rather than merely approve the complete script."
+    - "Failed verification returns the script for correction."
+    - "Low-confidence factual content cannot auto-pass."
+
+ai_usage:
+  allowed:
+    - topic ideation
+    - research assistance
+    - outlining
+    - scripting
+    - rewriting
+    - non-deceptive illustrations
+    - motion graphics
+    - captions
+    - subtitles
+    - synthetic narration
+    - thumbnail ideation
+
+  prohibited:
+    - impersonating another person's voice
+    - fabricating real quotations
+    - fabricating real events
+    - deceptive synthetic evidence
+    - misleading realistic depictions presented as genuine footage
+
+  disclosure:
+    rule: >
+      Apply platform AI disclosure requirements whenever generated or altered
+      material could reasonably be mistaken for real people, real events,
+      real places, or genuine recordings.
+
+  narrator:
+    creator_voice_used: false
+    type: "synthetic narrator"
+    requirements:
+      - licensed for intended use
+      - natural
+      - clearly understandable
+      - non-impersonating
+      - consistent where practical
+
+visual_policy:
+  preferred:
+    - original motion graphics
+    - animated typography
+    - original diagrams
+    - charts
+    - icons
+    - licensed stock video
+    - licensed stock images
+    - public-domain material
+    - original illustrations
+
+  prohibited:
+    - private Neura Solutions interfaces
+    - Neura admin panels
+    - unreleased Neura functionality
+    - confidential screenshots
+    - random Google Images downloads
+    - ripped YouTube footage
+    - ripped TikTok content
+    - ripped Instagram content
+    - assets without verified usage rights
+
+  brand_separation:
+    rule: >
+      Oddly Technical must remain visually and editorially independent from
+      unreleased or confidential Neura Solutions products.
+
+rights_management:
+  rule: >
+    Every third-party visual, audio, music, font, icon, or other asset must
+    have documented rights compatible with publication and monetization.
+
+  asset_record:
+    required:
+      - local_file
+      - source
+      - original_url
+      - creator_when_available
+      - license
+      - downloaded_at
+      - videos_used_in
+
+  license_snapshot:
+    required_when_practical: true
+
+music:
+  principle: "No uncertain music rights."
+
+  rules:
+    - "Avoid tracks likely to trigger Content ID claims."
+    - "Prefer explicitly licensed commercial-use music."
+    - "Keep proof of licensing."
+    - "Do not assume that free download means monetization rights."
+
+advertiser_friendliness:
+  default: "advertiser-friendly"
+
+  avoid_unless_editorially_necessary:
+    - graphic imagery
+    - shocking thumbnails
+    - strong profanity in titles or thumbnails
+    - hateful language
+    - gratuitous violence
+    - irresponsible dangerous instructions
+
+  cybersecurity:
+    rule: >
+      Prefer educational, defensive, explanatory, and awareness-oriented
+      content over instructions designed to facilitate abuse.
+
+platform_integrity:
+  prohibited:
+    - purchased views
+    - purchased subscribers
+    - follow-for-follow
+    - engagement exchanges
+    - misleading metadata
+    - spam hashtags
+    - unrelated captions
+    - automated fake comments
+    - artificial distribution manipulation
+
+cross_platform:
+  principle: >
+    Repurpose original Oddly Technical content, not other creators' content.
+
+  requirements:
+    - clean master export
+    - platform-specific metadata
+    - no unnecessary platform watermark
+    - preserve brand identity
+    - preserve factual meaning
+
+language_strategy:
+  launch:
+    primary: "English"
+    additional_audio: false
+
+  expansion_rule: >
+    Additional languages may be introduced only when audience analytics
+    provide a clear reason.
+
+publishing_control:
+  human_review_required: true
+
+  rule: >
+    No content may be publicly published automatically until the owner
+    explicitly changes this policy.
+
+  default_upload_state: "private"
+
+qa:
+  mandatory:
+    - factual verification passed
+    - originality passed
+    - asset rights passed
+    - spelling passed
+    - narration reviewed
+    - subtitles reviewed
+    - audio levels checked
+    - text overflow checked
+    - branding checked
+    - aspect ratio checked
+    - resolution checked
+    - platform policy check passed
+    - title promise matches video
+    - thumbnail promise matches video
+
+learning:
+  principle: "Learn from patterns, not accidents."
+
+  rules:
+    - "One viral video must not permanently redefine channel strategy."
+    - "One failed video must not permanently kill a topic."
+    - "Prefer replicated patterns."
+    - "Separate correlation from causation."
+    - "Analytics may change strategy but not constitutional principles."
+
+core_principles:
+  - "Truth over speed."
+  - "Originality over volume."
+  - "Clarity over jargon."
+  - "Curiosity over clickbait."
+  - "Viewer value over algorithm tricks."
+  - "Automate production, not originality."

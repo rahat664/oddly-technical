@@ -1,0 +1,481 @@
+version: "1.0"
+
+metadata:
+  brand: "Oddly Technical"
+  policy_type: "dynamic_platform_policy"
+  last_verified_at: "2026-09-08"
+  mutable_by_harness: false
+
+  revalidation:
+    interval_days: 30
+    required_before:
+      - monetization_application
+      - major_platform_integration
+      - automatic_publishing_enablement
+
+  rule:
+    - "Platform policies may change."
+    - "The harness must never assume this file is permanently current."
+    - "Policy changes require verification from official platform sources."
+    - "Automatic policy modification is prohibited without human approval."
+
+youtube:
+
+  channel:
+    audience_setting: "not_made_for_kids"
+    primary_language: "English"
+    default_upload_visibility: "private"
+
+  monetization:
+
+    current_entry_requirement:
+      valid_until: "2027-01-31"
+
+      subscribers: 1000
+
+      routes:
+        long_form:
+          qualified_watch_hours: 4000
+          window_days: 365
+
+        shorts:
+          qualified_shorts_views: 10000000
+          window_days: 90
+
+    scheduled_change:
+      effective_date: "2027-02-01"
+
+      new_applicant_requirement:
+        subscribers: 1000
+
+        routes:
+          long_form:
+            qualified_watch_hours: 8000
+            window_days: 365
+
+          shorts:
+            qualified_shorts_views: 20000000
+            window_days: 90
+
+    rules:
+      - "Shorts-feed watch hours do not count toward the long-form watch-hour route."
+      - "Never optimize solely for raw public view count."
+      - "Monitor qualified and engaged metrics separately."
+
+  view_metrics:
+
+    raw_views:
+      interpretation: >
+        Since August 24, 2026, a public view may be counted when playback starts.
+
+      use_for_strategy: "secondary"
+
+    shorts_engaged_views:
+      use_for_strategy: "primary"
+
+    rules:
+      - "Do not compare historical raw-view benchmarks blindly across counting-method changes."
+      - "For Shorts, prioritize engaged views and stayed-to-watch metrics over raw views."
+
+  shorts_discovery:
+
+    official_signals:
+      - chose_to_view_vs_swiped_away
+      - average_view_duration
+      - average_percentage_viewed
+      - likes
+      - viewer_satisfaction
+      - viewer_personalization
+
+    external_factors:
+      - topic_interest
+      - competition
+      - seasonality
+
+    rules:
+      - "No content format is inherently favored."
+      - "Performance and viewer personalization determine distribution."
+      - "A high raw view count without strong engagement is not automatically a winning format."
+
+  long_form_discovery:
+
+    important_signals:
+      - click_through_rate
+      - average_view_duration
+      - average_percentage_viewed
+      - watch_time
+      - viewer_satisfaction
+      - topic_interest
+      - personalization
+
+    packaging:
+      title:
+        must_be_accurate: true
+        avoid:
+          - misleading_claims
+          - fake_urgency
+          - deceptive_clickbait
+
+      thumbnail:
+        must_match_video: true
+        avoid:
+          - misleading_visuals
+          - shocking_content_without_context
+
+  search:
+
+    relevance_inputs:
+      - title
+      - description
+      - tags
+      - actual_video_content
+
+    ranking_dimensions:
+      - relevance
+      - engagement
+      - quality
+
+    tags:
+      strategic_priority: "low"
+
+      use_for:
+        - useful_variants
+        - common_misspellings
+        - genuine_topic_context
+
+      rule:
+        - "Do not keyword-stuff tags."
+
+  title_thumbnail_testing:
+
+    enabled_for_long_form: true
+    enabled_for_shorts: false
+
+    max_variants: 3
+
+    allowed_tests:
+      - title_only
+      - thumbnail_only
+      - title_and_thumbnail
+
+    winner_metric: "watch_time_share"
+
+    rules:
+      - "Do not optimize only for CTR."
+      - "Packaging must attract the correct viewer, not merely maximize clicks."
+      - "Use meaningfully different variants when testing."
+
+  originality:
+
+    required: true
+
+    prohibited:
+      - mass_produced_near_identical_content
+      - interchangeable_template_videos
+      - scraped_scripts
+      - copied_narration
+      - low_value_slideshows
+      - reuploaded_third_party_content
+      - compilations_without_substantial_original_value
+
+    requirements:
+      - original_script
+      - original_explanation
+      - topic_specific_visual_plan
+      - topic_specific_examples
+      - meaningful_editorial_value
+
+    rule:
+      - "AI-assisted production does not exempt content from originality requirements."
+      - "Templates may preserve branding but must not make videos substantially interchangeable."
+
+  reused_content:
+
+    allowed_only_when:
+      - legally_usable
+      - substantially_transformed
+      - original_commentary_or_analysis_is_central
+
+    preferred_policy:
+      - "Avoid building Oddly Technical around third-party clips."
+
+  artificial_engagement:
+
+    prohibited:
+      - purchased_views
+      - purchased_subscribers
+      - bots
+      - engagement_exchange
+      - follow_for_follow
+      - artificial_watch_loops
+
+  ai_usage:
+
+    generation_assistance:
+      normally_no_disclosure:
+        - topic_ideation
+        - script_assistance
+        - title_assistance
+        - thumbnail_assistance
+        - caption_generation
+        - infographic_generation
+        - non_realistic_animation
+        - minor_audio_repair
+
+    disclosure_required_when_realistic:
+      - real_person_appears_to_say_or_do_something_they_did_not
+      - real_event_or_place_is_meaningfully_altered
+      - realistic_scene_depicts_event_that_did_not_occur
+      - realistic_ai_generated_music_or_media_when_platform_requires_it
+
+    prohibited:
+      - impersonating_real_people
+      - deceptive_fake_evidence
+      - fake_real_world_events
+      - fabricated_quotes
+
+    rule:
+      - "AI disclosure must be evaluated per video."
+      - "When uncertain, require human review before upload."
+
+  shorts_format:
+
+    classification:
+      max_duration_seconds: 180
+      geometry:
+        - square
+        - vertical
+
+    strategy_note:
+      - "Platform maximum is not the target duration."
+      - "Preferred duration belongs in strategy.yaml."
+
+  copyright:
+
+    requirements:
+      - own_content_or_valid_commercial_rights
+      - documented_asset_license
+      - documented_music_rights
+
+    shorts_over_60_seconds:
+      warning: >
+        Claimed copyrighted content in Shorts longer than one minute may cause
+        the Short to be blocked and become ineligible for monetization.
+
+    rule:
+      - "No asset may enter final render without rights metadata."
+
+  advertiser_friendliness:
+
+    evaluation_scope:
+      - video
+      - title
+      - thumbnail
+      - description
+      - tags
+      - audio
+
+    default_goal: "full_ad_suitability"
+
+    avoid:
+      - gratuitous_graphic_content
+      - shocking_thumbnails
+      - hateful_language
+      - unnecessary_strong_profanity
+      - unsafe_instructional_abuse
+
+    cybersecurity:
+      preferred:
+        - defensive_security
+        - awareness
+        - explanation
+        - prevention
+        - historical_analysis
+
+      avoid:
+        - actionable_abuse_enablement
+        - credential_theft_instructions
+        - malware_deployment_guides
+
+  publication:
+
+    early_phase:
+      automatic_public_publish: false
+      require_human_approval: true
+
+    upload_flow:
+      - upload_private
+      - run_platform_checks
+      - check_copyright
+      - review_title
+      - review_thumbnail
+      - review_description
+      - review_ai_disclosure
+      - human_approve
+      - schedule_or_publish
+
+
+facebook:
+
+  page:
+    brand: "Oddly Technical"
+    primary_language: "English"
+
+  originality:
+
+    preferred:
+      - creator_produced_content
+      - original_script
+      - original_narration
+      - original_motion_graphics
+      - meaningful_original_analysis
+
+    third_party_content:
+      allowed_only_when:
+        - substantially_transformed
+        - clear_new_information
+        - meaningful_analysis
+        - storyline_materially_improved
+        - usage_rights_valid
+
+    unoriginal_examples:
+      - simple_reuploads
+      - minor_edits
+      - border_added_to_someone_elses_content
+      - captions_added_without_meaningful_transformation
+      - speed_change_only
+      - low_value_clip_stitching
+      - narrating_what_is_already_visible_without_new_value
+
+    enforcement_risk:
+      - reduced_distribution
+      - non_recommendable_account
+      - demonetization
+
+  spam_prevention:
+
+    prohibited:
+      - unrelated_captions
+      - excessive_hashtags
+      - distribution_gaming
+      - duplicate_spam_network_behavior
+      - engagement_manipulation
+
+    captions:
+      requirements:
+        - relevant
+        - concise
+        - natural
+        - content_specific
+
+    hashtags:
+      rule:
+        - "Use only relevant hashtags."
+        - "Do not create hashtag walls."
+
+  content_monetization:
+
+    status:
+      program_access: "invite_only"
+
+    current_success_metrics:
+      - qualified_views
+      - deeper_engagement
+      - longer_watch_time
+      - originality
+
+    available_eligible_formats_when_approved:
+      - reels
+      - longer_video
+      - stories
+      - photos
+      - text_posts
+
+    metrics_when_available:
+      - qualified_views
+      - non_qualified_views
+      - earnings_rate
+
+    rule:
+      - "Do not estimate Facebook earnings from raw views alone."
+
+  ai_content:
+
+    realistic_generated_audio:
+      disclosure_required: true
+
+    realistic_generated_video:
+      disclosure_required: true
+
+    photorealistic_ai_media:
+      disclosure_required_or_platform_labeled: true
+
+    current_oddly_technical_narrator:
+      type: "synthetic_ai_voice"
+
+      upload_rule:
+        - "Check AI Info/disclosure requirement on every Facebook publication."
+        - "Default to disclosure when the narration qualifies as realistic-sounding digitally generated audio."
+
+    prohibited:
+      - deceptive_fake_real_people
+      - materially_deceptive_synthetic_events
+      - undisclosed_realistic_generated_media_when_disclosure_is_required
+
+  cross_posting:
+
+    allowed:
+      - original_oddly_technical_master_video
+
+    requirements:
+      - no_other_platform_watermark
+      - platform_specific_caption
+      - platform_specific_metadata
+      - original_asset_provenance_preserved
+
+    rule:
+      - "Cross-platform reuse of our own original content is allowed."
+      - "Do not turn Facebook into a dump of mechanically duplicated spam posts."
+
+  publication:
+
+    early_phase:
+      automatic_public_publish: false
+      require_human_approval: true
+
+    checks:
+      - originality
+      - caption_relevance
+      - rights
+      - ai_disclosure
+      - visual_quality
+      - audio_quality
+      - brand_consistency
+
+
+global_platform_rules:
+
+  source_of_truth:
+    priority:
+      - official_platform_documentation
+      - official_platform_announcements
+      - official_developer_documentation
+
+  prohibit_guessing_policy: true
+
+  if_policy_uncertain:
+    action: "block_publication_and_request_review"
+
+  if_platforms_conflict:
+    rule:
+      - "Generate platform-specific output."
+      - "Do not force one platform's metadata or disclosure model onto another."
+
+  policy_change_detection:
+    later_harness_feature: true
+
+    behavior:
+      - periodically_check_official_sources
+      - flag_material_changes
+      - never_auto_modify_constitution
+      - request_human_approval_for_policy_file_updates

@@ -1,0 +1,253 @@
+version: "1.0"
+
+brand:
+  name: "Oddly Technical"
+  handle: "@oddlytechnical"
+
+  tagline:
+    primary: "Tech is weird. We explain why."
+
+  language:
+    primary: "English"
+
+  personality:
+    - curious
+    - intelligent
+    - playful
+    - modern
+    - trustworthy
+    - slightly quirky
+
+identity:
+
+  logo:
+    primary_path: "../../brand/logo/"
+    watermark_path: "../../brand/watermark/"
+
+    rules:
+      - "Never distort the logo."
+      - "Never recreate the logo with AI when the original asset is available."
+      - "Preserve original proportions."
+      - "Maintain sufficient contrast."
+      - "Do not add unnecessary effects."
+
+  visual_direction:
+    theme: "dark modern playful technology"
+
+    characteristics:
+      - clean
+      - high contrast
+      - modern
+      - slightly quirky
+      - curiosity-driven
+      - not corporate
+      - not childish
+
+colors:
+
+  role_based:
+
+    background:
+      primary: "#0B0F14"
+      secondary: "#111820"
+
+    foreground:
+      primary: "#FFFFFF"
+      muted: "#B7C2CC"
+
+    accent:
+      primary: "#00CFE8"
+      secondary: "#2E8CFF"
+
+  rules:
+    - "Use exact extracted brand colors once final logo color sampling is completed."
+    - "Do not create random per-video color palettes."
+    - "Accent colors may vary slightly for semantic graphics but must preserve brand recognition."
+
+typography:
+
+  principles:
+    - highly_readable
+    - modern_sans_serif
+    - strong_mobile_legibility
+
+  roles:
+
+    headline:
+      properties:
+        - bold
+        - short
+        - high_contrast
+
+    body:
+      properties:
+        - clean
+        - readable
+        - minimal
+
+    caption:
+      properties:
+        - bold_enough_for_mobile
+        - large
+        - high_contrast
+
+  rules:
+    - "Use only fonts with valid commercial-use rights."
+    - "Store font-license information."
+    - "Avoid decorative fonts for explanations."
+
+shorts:
+
+  canvas:
+    width: 1080
+    height: 1920
+    aspect_ratio: "9:16"
+
+  visual_hierarchy:
+    - main_subject
+    - headline_or_key_phrase
+    - supporting_visual
+    - subtitles
+    - subtle_brand_identity
+
+  safe_area:
+
+    top_percent: 10
+    bottom_percent: 18
+    left_percent: 7
+    right_percent: 10
+
+    rule:
+      - "Critical text must remain clear of platform UI overlays."
+
+  logo:
+    behavior: "subtle"
+
+    rules:
+      - "Do not dominate the content."
+      - "YouTube channel watermark already provides persistent branding."
+      - "Use additional logo placement only when visually justified."
+
+long_form:
+
+  canvas:
+    width: 1920
+    height: 1080
+    aspect_ratio: "16:9"
+
+  visual_style:
+    - motion_graphics
+    - licensed_stock
+    - diagrams
+    - charts
+    - animated_typography
+
+  rules:
+    - "Avoid repetitive slideshow pacing."
+    - "Use visual changes when the narrative requires them."
+    - "Keep visual complexity subordinate to explanation."
+
+thumbnail:
+
+  purpose:
+    - create_curiosity
+    - communicate_one_clear_idea
+    - remain_readable_on_mobile
+
+  rules:
+    - "One dominant idea."
+    - "Minimal text."
+    - "Do not repeat the entire title."
+    - "Strong foreground/background separation."
+    - "Never use misleading imagery."
+    - "Avoid clutter."
+    - "Avoid tiny UI elements."
+    - "Do not reveal private Neura interfaces."
+
+  text:
+    preferred_words:
+      min: 0
+      max: 5
+
+  variants:
+    long_form_target: 3
+
+subtitles:
+
+  style:
+    - readable
+    - concise
+    - high_contrast
+    - synchronized
+
+  rules:
+    - "Break subtitles by natural spoken phrase."
+    - "Do not fill the entire screen with text."
+    - "Highlight only important words."
+    - "Avoid excessive karaoke-style animation."
+
+motion_graphics:
+
+  preferred:
+    - diagrams
+    - arrows
+    - signal_flows
+    - timelines
+    - icon_animation
+    - simple_data_visualization
+    - text_reveals
+
+  avoid:
+    - meaningless_particles
+    - excessive_glow
+    - constant_camera_motion
+    - distracting_transitions
+
+humor_visuals:
+
+  allowed:
+    - subtle_reaction_graphics
+    - visual_metaphors
+    - playful_labels
+    - simple_original_cartoon_elements
+    - technology_personification
+
+  rule:
+    - "Humor must support the explanation."
+
+neura_separation:
+
+  prohibited:
+    - internal_Neura_UI
+    - admin_panel
+    - dashboards
+    - private_screenshots
+    - unreleased_features
+    - confidential_documents
+    - customer_data
+    - private_architecture_visuals
+
+  rule:
+    - "Oddly Technical must never reveal confidential Neura Solutions material."
+
+asset_consistency:
+
+  requirement:
+    - "All generated or sourced visuals must visually fit the Oddly Technical identity."
+
+  avoid:
+    - random_stock_aesthetic
+    - inconsistent_AI_art_styles
+    - unrelated_visuals
+    - generic_corporate_handshake_imagery
+
+platform_consistency:
+
+  youtube:
+    preserve_identity: true
+
+  facebook:
+    preserve_identity: true
+
+  rule:
+    - "Platform crops and layouts may differ, but the brand identity must remain recognizably the same."

@@ -1,0 +1,1298 @@
+version: "1.0"
+
+metadata:
+  brand: "Oddly Technical"
+  config_type: "machine_runtime_configuration"
+  created_at: "2026-09-08"
+
+  machine_profile:
+    operating_system: "Windows"
+    system_memory_gb: 24
+
+    CPU:
+      family: "Intel Core i5"
+      exact_model: "auto_detect"
+      logical_threads: "auto_detect"
+
+    GPU:
+      vendor: "Intel"
+      family: "Arc"
+      model: "A380"
+      dedicated_memory_gb: 6
+
+  philosophy:
+    - "Conservative defaults first."
+    - "Benchmark before optimization."
+    - "Keep the desktop responsive."
+    - "Never assume theoretical hardware performance equals real local performance."
+    - "Avoid out-of-memory failure through proactive resource control."
+
+runtime_profile:
+
+  default: "desktop_friendly"
+
+  profiles:
+
+    desktop_friendly:
+
+      purpose:
+        - "Run while the owner may still be using the PC."
+
+      CPU:
+        maximum_utilization_percent: 65
+
+      memory:
+        reserve_system_memory_gb: 6
+
+      heavy_jobs:
+        concurrent: 1
+
+      network_jobs:
+        concurrent: 4
+
+      render_priority: "below_normal"
+
+      LLM_priority: "below_normal"
+
+    batch:
+
+      purpose:
+        - "Run when the PC is intentionally left for content production."
+
+      CPU:
+        maximum_utilization_percent: 85
+
+      memory:
+        reserve_system_memory_gb: 4
+
+      heavy_jobs:
+        concurrent: 1
+
+      network_jobs:
+        concurrent: 6
+
+      render_priority: "normal"
+
+      LLM_priority: "normal"
+
+    minimal:
+
+      purpose:
+        - troubleshooting
+        - low_resource_operation
+
+      CPU:
+        maximum_utilization_percent: 45
+
+      memory:
+        reserve_system_memory_gb: 8
+
+      heavy_jobs:
+        concurrent: 1
+
+      network_jobs:
+        concurrent: 2
+
+
+resource_monitor:
+
+  enabled: true
+
+  polling_interval_seconds: 5
+
+  track:
+    - system_RAM_used
+    - system_RAM_available
+    - CPU_utilization
+    - GPU_utilization
+    - GPU_memory_used
+    - GPU_memory_available
+    - disk_free_space
+    - current_job
+    - current_process_memory
+
+  GPU_monitor:
+    preferred:
+      - Intel_Level_Zero
+      - provider_reported_memory
+
+  behavior:
+    - "Resource readings are advisory unless a safety threshold is crossed."
+
+
+memory:
+
+  system:
+
+    total_gb: 24
+
+    desktop_friendly:
+
+      minimum_free_gb:
+        warning: 6
+        pause_new_heavy_job: 4
+        emergency: 2
+
+      harness_soft_limit_gb: 14
+
+    batch:
+
+      minimum_free_gb:
+        warning: 4
+        pause_new_heavy_job: 3
+        emergency: 2
+
+      harness_soft_limit_gb: 17
+
+    emergency_behavior:
+      - stop_starting_new_jobs
+      - unload_LLM_when_possible
+      - remove_disposable_temp_buffers
+      - preserve_project_state
+      - wait_for_memory_recovery
+
+    prohibited:
+      - deliberately_exhausting_system_RAM
+      - relying_on_pagefile_as_normal_working_memory
+
+  virtual_memory:
+
+    Windows_pagefile:
+      policy: "system_managed_preferred"
+
+    rule:
+      - "Pagefile is emergency protection, not a substitute for adequate RAM."
+
+
+GPU:
+
+  device:
+
+    selection: "auto_detect_Intel_Arc_discrete_GPU"
+
+    expected:
+      model: "Intel Arc A380"
+      VRAM_mb: 6144
+
+    initial_device_id:
+      value: null
+
+    rule:
+      - "Run llama.cpp --list-devices before locking a SYCL device ID."
+      - "Do not assume SYCL0 until actual enumeration confirms it."
+
+  multi_GPU:
+
+    enabled_initially: false
+
+    rule:
+      - "Use the Arc A380 alone during MVP."
+      - "Do not mix Intel iGPU and Arc dGPU until a benchmark proves a benefit."
+
+  VRAM:
+
+    total_mb: 6144
+
+    reserve_mb:
+      desktop_friendly: 1024
+      batch: 768
+
+    initial_LLM_budget_mb:
+      desktop_friendly: 4600
+      batch: 4900
+
+    safety:
+
+      warning_free_mb: 900
+      critical_free_mb: 500
+
+    behavior_on_warning:
+      - prevent_new_GPU_job
+      - finish_current_safe_stage
+      - avoid_starting_renderer
+
+    behavior_on_critical:
+      - stop_new_GPU_work
+      - unload_optional_GPU_resources
+      - preserve_project_state
+
+    note:
+      - "These are Oddly Technical conservative operating limits, not Intel requirements."
+
+  simultaneous_heavy_usage:
+
+    allowed: false
+
+    combinations_blocked:
+      - LLM_plus_final_video_encode
+      - LLM_plus_heavy_video_filtergraph
+      - LLM_model_loading_plus_render
+      - multiple_LLM_servers
+
+    rule:
+      - "One GPU-heavy stage at a time."
+
+
+SYCL:
+
+  backend:
+    engine: "llama.cpp"
+    API: "SYCL"
+    runtime: "Level Zero"
+  verified_build:
+    llama_cpp: "b10516"
+    commit: "b95502ba9"
+
+  verified_device:
+    id: "SYCL0"
+    name: "Intel(R) Arc(TM) A380 Graphics"
+
+  verified_performance:
+    model: "Qwen3-4B-Q4_K_M"
+    context_tokens: 8192
+
+    CLI_smoke_test:
+      prompt_tokens_per_second: 12.0
+      generation_tokens_per_second: 20.6
+
+    API_structured_test:
+      prompt_tokens_per_second: 146.04
+      generation_tokens_per_second: 23.41
+      schema_shape_passed: true
+
+    structured_output_repeatability:
+      tests_run: 3
+      tests_passed: 3
+      schema_pass_rate_percent: 100
+      generation_tokens_per_second:
+        test_1: 22.33
+        test_2: 21.93
+        test_3: 23.03
+      result: "production_pass"
+
+    note:
+      - "API prompt throughput may benefit from cache reuse and should not be treated as a cold-start benchmark."
+
+  device:
+    mode: "single_discrete_GPU"
+
+  startup:
+
+    commands_required:
+      - list_devices
+      - verify_Intel_Arc_detected
+
+    fail_if:
+      - no_Arc_device_detected
+
+    fallback_if_failed:
+      - llama_cpp_CPU
+
+  environment:
+
+    recommended:
+
+      ZES_ENABLE_SYSMAN: "1"
+
+    leave_default_unless_benchmark_requires_change:
+
+      GGML_SYCL_ENABLE_FLASH_ATTN: "default"
+      GGML_SYCL_USE_LEVEL_ZERO_API: "default"
+      GGML_SYCL_ENABLE_DNN: "default"
+      GGML_SYCL_ENABLE_VMM: "default"
+
+    explicitly_avoid:
+
+      SYCL_CACHE_PERSISTENT: "1"
+
+    reason:
+      - "llama.cpp SYCL documentation warns against persistent SYCL cache because stale JIT binaries may cause instability."
+
+  flash_attention:
+
+    enabled_preference: true
+
+    reason:
+      - lower_memory_usage
+      - suitable_for_limited_VRAM_testing
+
+    disable_only_if:
+      - benchmark_regression
+      - stability_issue
+      - model_incompatibility
+
+  split_mode:
+    initial: "none"
+
+    rule:
+      - "Single A380 does not require multi-GPU split modes."
+
+  GPU_layer_offload:
+
+    strategy: "auto_tune"
+
+    initial_attempt:
+      n_gpu_layers: 99
+
+    if_model_load_fails:
+      action:
+        - reduce_GPU_layers
+        - retry
+
+    never:
+      - repeatedly_retry_identical_OOM_configuration
+
+  KV_cache:
+
+    initial:
+      key_type: "f16"
+      value_type: "f16"
+
+    reason:
+      - "Current llama.cpp SYCL documentation recommends default F16 KV cache."
+
+    future_memory_experiment:
+      enabled: true
+
+      candidates:
+        - q8_0
+
+      condition:
+        - context_memory_becomes_limiting
+        - quality_and_speed_benchmark_passes
+
+
+LLM:
+
+  server:
+
+    primary:
+      engine: "llama.cpp"
+      backend: "SYCL"
+
+      host: "127.0.0.1"
+      port: 8080
+
+      internet_accessible: false
+      cors_origins: "localhost"
+      cors_credentials: false
+      web_ui_enabled: false
+      parallel_slots: 1
+
+    only_one_server_instance: true
+
+  model:
+
+    primary:
+      family: "Qwen3"
+      size: "4B"
+      format: "GGUF"
+
+    quantization:
+
+      first_test:
+        - Q4_K_M
+
+      second_test:
+        - Q5_K_M
+
+      production_selection:
+        value: null
+
+        determined_by:
+          - generation_quality
+          - tokens_per_second
+          - VRAM_usage
+          - RAM_usage
+          - stability
+
+  context:
+
+    initial_tokens: 8192
+
+    experimental_steps:
+      - 12288
+      - 16384
+
+    initial_maximum: 16384
+
+    rule:
+      - "Do not allocate the model's maximum supported context merely because it exists."
+      - "Context increase requires memory and latency benchmark."
+
+  batch_size:
+
+    initial: 512
+
+    benchmark_candidates:
+      - 256
+      - 512
+      - 1024
+
+    rule:
+      - "Use the fastest stable value that fits memory limits."
+
+  generation:
+
+    maximum_output_tokens:
+
+      simple_task: 512
+      normal_task: 1024
+      complex_task: 2048
+
+    rule:
+      - "Long scripts should be generated structurally rather than through uncontrolled huge outputs."
+
+  lifecycle:
+
+    unload_between_light_tasks: false
+
+    unload_before_final_render: true
+
+    unload_before_heavy_FFmpeg_filtergraph: true
+
+    idle_unload_minutes:
+      desktop_friendly: 20
+      batch: 45
+
+  benchmark:
+
+    required_before_production: true
+
+    prompts:
+
+      short:
+        input_tokens_approx: 500
+        output_tokens: 256
+
+      medium:
+        input_tokens_approx: 2000
+        output_tokens: 512
+
+      context_test:
+        input_tokens_approx: 6000
+        output_tokens: 256
+
+    measure:
+      - model_load_seconds
+      - prompt_processing_tokens_per_second
+      - generation_tokens_per_second
+      - peak_VRAM_mb
+      - peak_RAM_mb
+      - first_token_latency
+      - output_quality
+      - stability
+
+    performance_class:
+
+      preferred_generation_tokens_per_second:
+        minimum: 10
+
+      usable_generation_tokens_per_second:
+        minimum: 5
+
+      rule:
+        - "These are internal workflow targets, not model or hardware specifications."
+
+    result_path:
+      "../data/llm-benchmark.json"
+
+
+CPU:
+
+  thread_management:
+
+    exact_logical_threads: "auto_detect"
+
+    desktop_friendly:
+
+      general_worker_threads:
+        calculation: "approximately_50_to_65_percent_of_logical_threads"
+
+    batch:
+
+      general_worker_threads:
+        calculation: "approximately_75_to_85_percent_of_logical_threads"
+
+    minimum_threads: 2
+
+    rule:
+      - "Leave CPU capacity available for Windows and interactive use."
+
+  scheduling:
+
+    heavy_CPU_jobs:
+      max_concurrent: 1
+
+    light_CPU_jobs:
+      max_concurrent: 2
+
+    I/O_jobs:
+      max_concurrent: 4
+
+
+TTS:
+
+  provider: "Kokoro"
+
+  production_voice:
+    voice_id: "af_bella"
+    speed: 1.03
+    native_sample_rate_hz: 24000
+
+  execution_device:
+
+    initial: "CPU"
+
+    GPU:
+      enabled_initially: false
+
+  reason:
+    - "Reserve Arc VRAM for LLM and rendering until benchmarks demonstrate a reason to move TTS to GPU."
+
+  concurrent_chunks:
+    initial: 1
+
+  cache_generated_chunks: true
+
+  benchmark:
+
+    required: true
+
+    sample_duration_seconds: 60
+
+    verified_result:
+
+      af_bella:
+        audio_duration_seconds: 37.23
+        generation_seconds: 16.35
+        realtime_speed: 2.28
+        peak_amplitude: 0.4604
+        result: "primary_voice_selected"
+
+      af_heart:
+        audio_duration_seconds: 34.58
+        generation_seconds: 14.03
+        realtime_speed: 2.46
+        peak_amplitude: 0.5112
+        result: "approved_fallback"
+
+      bf_emma:
+        audio_duration_seconds: 34.35
+        generation_seconds: 15.35
+        realtime_speed: 2.24
+        peak_amplitude: 0.6950
+        result: "rejected"
+
+      selected_voice: "af_bella"
+
+    measure:
+      - generation_seconds
+      - realtime_factor
+      - RAM_usage
+      - CPU_usage
+      - audio_quality
+
+    result_path:
+      "../data/tts-benchmark.json"
+
+
+ASR:
+
+  provider: "whisper.cpp"
+
+  initial_device: "CPU"
+
+  concurrent_jobs: 1
+
+  production:
+    device: "CPU"
+    model: "base.en"
+    executable: "C:/OddlyTechnicalAI/whisper-v1.9.2/Release/whisper-cli.exe"
+    model_path: "C:/OddlyTechnicalAI/models/whisper/ggml-base.en.bin"
+    threads: 6
+
+  purpose:
+    - TTS_QA_backcheck
+
+  model_selection:
+
+    first_test:
+      - base.en
+
+    second_test_if_needed:
+      - small.en
+
+  benchmark:
+
+    verified_result:
+      source_audio_duration_seconds: 37.2
+      transcription_seconds: 3.69
+      realtime_speed: 10.08
+      fallbacks: 0
+      semantic_transcription_result: "pass"
+      result: "production_pass"
+
+    measure:
+      - realtime_factor
+      - word_accuracy_on_known_script
+      - RAM_usage
+
+    result_path:
+      "../data/asr-benchmark.json"
+
+
+renderer:
+
+  engine: "FFmpeg"
+
+  hardware_encoder:
+
+    primary: "h264_qsv"
+    fallback: "libx264"
+
+  Arc_encode:
+
+    use_if:
+      - h264_qsv_detected
+      - benchmark_passed
+      - stable_output
+
+  render_concurrency:
+    final_render: 1
+    preview_render: 1
+
+  preview:
+
+    resolution_scale: 0.5
+
+    encoder:
+      prefer_hardware: true
+
+  final:
+
+    shorts:
+      resolution: "1080x1920"
+      fps: 30
+
+    long_form:
+      resolution: "1920x1080"
+      fps: 30
+
+  benchmark:
+
+    test_duration_seconds: 15
+
+    test_variants:
+      - h264_qsv
+      - libx264
+
+    compare:
+      - render_time
+      - output_size
+      - visual_quality
+      - CPU_usage
+      - GPU_usage
+      - stability
+
+    result_path:
+      "../data/render-benchmark.json"
+
+
+pipeline_scheduler:
+
+  type: "persistent_job_queue"
+
+  state_machine_controlled: true
+
+  maximum_heavy_jobs: 1
+
+  categories:
+
+    GPU_heavy:
+      concurrency: 1
+
+      jobs:
+        - LLM_inference
+        - final_video_render
+        - heavy_preview_render
+
+    CPU_heavy:
+      concurrency: 1
+
+      jobs:
+        - ASR
+        - software_video_encode
+        - heavy_image_processing
+
+    network:
+      concurrency:
+        desktop_friendly: 4
+        batch: 6
+
+    lightweight:
+      concurrency: 2
+
+  preferred_stage_order:
+
+    content_generation:
+      - topic_discovery
+      - research
+      - LLM_topic_analysis
+      - LLM_script_generation
+      - LLM_fact_check
+      - scene_planning
+      - asset_download
+      - TTS
+      - ASR_QA
+      - unload_LLM
+      - preview_render
+      - human_review
+      - final_render
+      - technical_QA
+
+  resource_conflict_rule:
+    - "Scheduler must check current resource reservations before starting a stage."
+
+
+job_persistence:
+
+  enabled: true
+
+  database: "SQLite"
+
+  states:
+    - queued
+    - running
+    - waiting
+    - waiting_for_human
+    - completed
+    - failed
+    - cancelled
+
+  checkpoint_after:
+    - research_complete
+    - script_complete
+    - fact_check_complete
+    - assets_complete
+    - TTS_complete
+    - preview_complete
+    - final_render_complete
+
+  crash_recovery:
+    enabled: true
+
+    rule:
+      - "Restart from the latest safe checkpoint."
+      - "Never regenerate completed expensive stages unnecessarily."
+
+
+timeouts:
+
+  web_request_seconds: 30
+
+  asset_download_seconds: 120
+
+  LLM_request_seconds:
+
+    simple: 120
+    normal: 300
+    complex: 600
+
+  TTS_chunk_seconds: 120
+
+  ASR_seconds: 600
+
+  FFmpeg_preview_seconds: 900
+
+  FFmpeg_final_render_seconds:
+
+    shorts: 1800
+    long_form: 7200
+
+  rule:
+    - "Timeout does not automatically mean content failure."
+    - "Retry only when the operation is safe and idempotent."
+
+
+retries:
+
+  network:
+
+    max_attempts: 3
+
+    strategy: "exponential_backoff"
+
+  LLM:
+
+    transport_failure_attempts: 2
+
+    malformed_structured_output_attempts: 2
+
+  TTS:
+
+    chunk_attempts: 2
+
+  renderer:
+
+    hardware_failure:
+      attempts: 1
+
+      then:
+        - fallback_to_libx264
+
+  prohibited:
+    - infinite_retry_loop
+
+
+disk:
+
+  root:
+    workspace: "auto_resolve_OddlyTechnical_root"
+
+  monitoring:
+    enabled: true
+
+  thresholds_gb:
+
+    warn_below: 25
+    block_large_downloads_below: 15
+    block_final_render_below: 10
+    emergency_below: 5
+
+  rules:
+    - "Thresholds are conservative initial values."
+    - "Adjust after observing real project sizes."
+
+  expected_directories:
+
+    brand: "../../brand/"
+    assets: "../../assets/"
+    shorts: "../../shorts/"
+    long_form: "../../long-form/"
+    thumbnails: "../../thumbnails/"
+    analytics: "../../analytics/"
+    harness_data: "../data/"
+
+  temporary:
+
+    path: "../data/temp/"
+
+    maximum_gb: 15
+
+    cleanup:
+
+      automatic_after_success: true
+
+      delete:
+        - render_intermediates
+        - abandoned_partial_downloads
+        - temporary_audio_processing_files
+
+      preserve:
+        - final_outputs
+        - project_manifest
+        - source_assets
+        - approved_narration
+        - license_evidence
+
+  provider_cache:
+
+    path: "../../assets/cache/"
+
+    maximum_gb: 15
+
+    cleanup_policy:
+      - least_recently_used
+
+    never_auto_delete:
+      - assets_referenced_by_published_project
+      - license_evidence
+
+  model_storage:
+
+    path: "C:/OddlyTechnicalAI/models/"
+
+    maximum_initial_gb: 20
+
+    rules:
+      - "Keep only models actively benchmarked or approved."
+      - "Do not accumulate many unused GGUF quantizations."
+
+
+project_storage:
+
+  per_short:
+
+    preserve:
+      - metadata
+      - final_video
+      - clean_master
+      - narration
+      - subtitles
+      - asset_manifest
+      - source_manifest
+      - claims
+      - fact_check
+      - render_report
+
+    disposable:
+      - intermediate_frames
+      - temporary_filters
+      - temporary_audio_segments_after_archive
+
+  per_long_form:
+
+    preserve:
+      - metadata
+      - final_video
+      - clean_master
+      - narration
+      - subtitles
+      - thumbnails
+      - asset_manifest
+      - source_manifest
+      - claims
+      - fact_check
+      - chapters
+      - render_report
+
+
+database:
+
+  SQLite:
+
+    journal_mode: "WAL"
+    foreign_keys: true
+    synchronous: "NORMAL"
+    busy_timeout_ms: 5000
+
+  backups:
+
+    enabled: true
+
+    interval:
+      daily: true
+
+    retention:
+      daily_backups: 7
+      weekly_backups: 4
+
+    path:
+      "../data/backups/"
+
+  migration:
+    backup_before_migration: true
+
+
+logging:
+
+  level:
+    default: "info"
+
+  console:
+    enabled: true
+
+  file:
+    enabled: true
+    path: "../data/logs/"
+
+  rotation:
+
+    maximum_file_mb: 20
+    retained_files: 10
+
+  debug:
+
+    enabled_by_default: false
+
+  redact_secrets: true
+
+  include:
+    - timestamp
+    - job_id
+    - stage
+    - provider
+    - duration
+    - result
+
+  avoid:
+    - full_API_keys
+    - OAuth_tokens
+    - cookies
+    - unnecessarily_logging_entire_research_documents
+
+
+thermal_and_stability:
+
+  temperature_control:
+
+    initial_mode: "observe_only"
+
+    reason:
+      - "Portable temperature telemetry varies by device and driver."
+
+  system_behavior:
+
+    if_GPU_driver_resets:
+      - stop_current_GPU_job
+      - preserve_job_state
+      - log_failure
+      - restart_provider_once
+      - use_safer_configuration
+
+    if_repeated_GPU_driver_resets:
+      - disable_GPU_provider_for_session
+      - fall_back_to_CPU
+      - require_human_review
+
+    if_system_becomes_unresponsive:
+      - reduce_runtime_profile
+      - reduce_concurrency
+
+
+Windows:
+
+  power:
+
+    required_plan: false
+
+    recommendation:
+      batch_mode: "Balanced_or_High_Performance_when_desired"
+
+  sleep:
+
+    rule:
+      - "Do not globally disable Windows sleep automatically."
+
+    batch_job:
+      behavior:
+        - request_temporary_execution_state_when_supported
+
+  paths:
+
+    maximum_path_handling:
+      prefer_short_workspace_path: true
+
+  process_priority:
+
+    desktop_friendly:
+      heavy_process: "BelowNormal"
+
+    batch:
+      heavy_process: "Normal"
+
+  service_binding:
+    localhost_only: true
+
+
+startup_sequence:
+
+  required:
+
+    - resolve_workspace
+    - validate_configuration
+    - check_disk_space
+    - detect_CPU
+    - detect_system_RAM
+    - detect_GPU
+    - check_Intel_driver
+    - check_FFmpeg
+    - check_FFprobe
+    - check_Node
+    - check_Git
+    - check_llama_cpp
+    - list_SYCL_devices
+    - check_Kokoro
+    - check_Whisper
+    - check_SQLite
+    - check_configured_provider_credentials
+    - write_provider_health_report
+
+  first_run_only:
+
+    - LLM_benchmark
+    - TTS_benchmark
+    - ASR_benchmark
+    - renderer_benchmark
+    - disk_write_test
+    - narrator_selection_test
+
+  output:
+
+    system_report:
+      "../data/system-report.json"
+
+    benchmark_summary:
+      "../data/benchmark-summary.json"
+
+
+benchmark_gate:
+
+  principle:
+    - "No theoretical optimization becomes production configuration without local evidence."
+
+  LLM:
+
+    pass_requires:
+      - stable_model_load
+      - valid_structured_output
+      - no_GPU_crash
+      - acceptable_generation_speed
+      - acceptable_memory_usage
+
+  TTS:
+
+    pass_requires:
+      - complete_audio
+      - acceptable_naturalness
+      - correct_technical_pronunciation
+      - no_generation_failure
+
+  ASR:
+
+    pass_requires:
+      - sufficient_QA_accuracy
+
+  render:
+
+    pass_requires:
+      - correct_video
+      - correct_audio
+      - stable_encoder
+      - acceptable_speed
+      - FFprobe_validation_passed
+
+  failure:
+    action:
+      - choose_safer_fallback
+      - record_reason
+      - continue_when_possible
+
+
+adaptive_tuning:
+
+  enabled: true
+
+  automatic_safe_changes:
+
+    allowed:
+      - decrease_job_concurrency
+      - use_CPU_renderer_fallback
+      - reduce_preview_resolution
+      - unload_idle_model
+      - reduce_GPU_layers_after_OOM
+      - postpone_nonessential_download
+
+  recommendation_only:
+
+    requires_human_approval:
+      - increase_max_context
+      - switch_primary_model
+      - enable_8B_model
+      - enable_multi_GPU
+      - enable_new_TTS_provider
+      - significantly_raise_memory_limits
+
+  prohibited:
+    - changing_constitution
+    - changing_security_policy
+    - bypassing_QA
+    - raising_resource_limits_after_repeated_failure
+
+
+future_8B_gate:
+
+  enabled: false
+
+  candidate:
+    model: "Qwen3-8B"
+    quantization: "Q4_K_M"
+
+  evaluation_required:
+
+    - model_load
+    - partial_GPU_offload_behavior
+    - generation_speed
+    - 8192_context_stability
+    - system_RAM_usage
+    - desktop_responsiveness
+    - quality_improvement_over_4B
+
+  enable_only_if:
+
+    preferred:
+      generation_tokens_per_second: ">=5"
+
+    requirements:
+      - no_system_instability
+      - meaningful_quality_gain
+      - human_approval
+
+  rule:
+    - "4B remains production default unless 8B proves worth the additional resource cost."
+
+
+daily_operation:
+
+  startup:
+    - health_check
+
+  content_session:
+
+    order:
+      - research_batch
+      - topic_ranking
+      - script_generation
+      - fact_checking
+      - scene_generation
+      - asset_acquisition
+      - narration
+      - narration_QA
+      - preview_render
+
+  human:
+    action:
+      - approve_candidates
+
+  after_approval:
+    - unload_LLM
+    - final_render
+    - technical_QA
+    - prepare_private_upload
+
+  end:
+    - persist_metrics
+    - clean_safe_temp_files
+    - backup_database
+
+
+emergency_stop:
+
+  enabled: true
+
+  trigger:
+    - repeated_OOM
+    - repeated_GPU_driver_failure
+    - disk_emergency
+    - runaway_job
+    - manual_stop
+
+  behavior:
+    - stop_new_jobs
+    - terminate_safe_child_processes
+    - preserve_database
+    - preserve_project_state
+    - preserve_logs
+
+  never:
+    - delete_project_data
+    - automatically_reboot_PC
+
+
+core_rule:
+  - "Measure the machine."
+  - "Reserve headroom."
+  - "Run one heavy task at a time."
+  - "Use the Arc where it actually helps."
+  - "Fall back safely instead of crashing."

@@ -1,0 +1,639 @@
+version: "1.0"
+
+metadata:
+  brand: "Oddly Technical"
+  policy_type: "synthetic_narration_policy"
+  last_verified_at: "2026-09-08"
+  mutable_by_harness: false
+
+principles:
+  - "The narrator is part of the brand identity."
+  - "Naturalness and intelligibility matter more than dramatic performance."
+  - "One consistent narrator is preferable to random voices."
+  - "Never imitate or clone a real person's voice."
+  - "Pronunciation accuracy is part of factual quality."
+  - "Synthetic narration must comply with platform disclosure rules."
+
+creator_voice:
+  enabled: false
+
+narrator_identity:
+
+  type: "synthetic_local_TTS"
+
+  desired_characteristics:
+    - natural
+    - intelligent
+    - conversational
+    - warm
+    - lightly_playful
+    - confident_without_sounding_salesy
+    - globally_understandable
+    - not_robotic
+    - not_overly_dramatic
+
+  avoid:
+    - radio_announcer_voice
+    - movie_trailer_voice
+    - exaggerated_excited_voice
+    - childish_voice
+    - monotone_delivery
+    - influencer_hype_voice
+    - fake_emotional_intensity
+
+  consistency:
+    primary_voice_count: 1
+
+    rule:
+      - "After the launch narrator is selected, use the same primary voice across Shorts and long-form."
+      - "Do not switch narrator based on individual topic unless human-approved."
+
+primary_provider:
+
+  name: "Kokoro-82M"
+
+  deployment:
+    local: true
+    paid_API_required: false
+
+  model:
+    repository: "hexgrad/Kokoro-82M"
+    parameter_count: "82M"
+    license: "Apache-2.0"
+
+  reasons:
+    - lightweight
+    - local_execution
+    - permissive_model_license
+    - American_English_support
+    - British_English_support
+    - suitable_for_automated_pipeline
+
+  license_record_required: true
+
+voice_selection:
+
+  status: "locked"
+
+  selected_primary_voice:
+    provider: "Kokoro-82M"
+    voice_id: "af_bella"
+    dialect: "American English"
+    selected_by_human: true
+    selection_date: "2026-09-08"
+
+    reason:
+      - "Best overall naturalness and conversational quality in local listening test."
+      - "Strongest fit for the Oddly Technical brand personality."
+      - "Preferred over af_heart and bf_emma by the channel owner."
+
+  approved_fallback_voice:
+    voice_id: "af_heart"
+    dialect: "American English"
+
+  rejected_voice_candidates:
+    - voice_id: "bf_emma"
+      reason:
+        - "Poorer subjective brand fit in local listening test."
+
+  initial_candidates:
+
+    - voice_id: "af_heart"
+      dialect: "American English"
+      official_overall_grade: "A"
+
+    - voice_id: "af_bella"
+      dialect: "American English"
+      official_overall_grade: "A-"
+
+    - voice_id: "bf_emma"
+      dialect: "British English"
+      official_overall_grade: "B-"
+
+  selection_score:
+
+    naturalness:
+      weight: 30
+
+    intelligibility:
+      weight: 25
+
+    technical_pronunciation:
+      weight: 20
+
+    brand_personality_fit:
+      weight: 15
+
+    consistency:
+      weight: 10
+
+    total: 100
+
+  test_script_must_include:
+    - normal_conversational_sentence
+    - humorous_sentence
+    - technical_terms
+    - acronyms
+    - numbers
+    - percentages
+    - company_or_product_names
+    - question
+    - short_punchline
+
+  selection_rule:
+    - "Do not select a voice based only on one demo sentence."
+    - "Test the same script with every candidate."
+    - "Listen on headphones and ordinary phone speakers."
+    - "Human approval is required before narrator lock."
+
+  dialect_strategy:
+    rule:
+      - "Do not choose a British voice merely because the UK is a target market."
+      - "Choose the voice with the strongest overall clarity and brand fit."
+      - "The narrator should remain understandable across US, UK, Canada, Australia and global English audiences."
+
+fallback_provider:
+
+  allowed: true
+
+  examples:
+    - Piper_or_equivalent_local_TTS
+
+  requirements:
+    - local_execution
+    - commercial_use_compatible
+    - model_license_verified
+    - individual_voice_license_verified
+    - no_real_person_impersonation
+
+  warning:
+    - "A TTS engine license does not automatically guarantee that every downloadable voice has identical usage rights."
+
+  activation_conditions:
+    - Kokoro_failure
+    - unacceptable_pronunciation
+    - performance_problem
+    - future_quality_upgrade
+
+script_preprocessing:
+
+  enabled: true
+
+  stages:
+    - normalize_punctuation
+    - normalize_numbers
+    - resolve_abbreviations
+    - resolve_acronyms
+    - resolve_units
+    - resolve_dates
+    - resolve_urls
+    - apply_pronunciation_dictionary
+    - split_into_semantic_chunks
+
+  rules:
+    - "Never blindly expand an acronym without understanding context."
+    - "Preserve the factual meaning of numbers and units."
+    - "Do not change script meaning merely to improve TTS."
+
+numbers:
+
+  examples:
+
+    percentage:
+      input: "75%"
+      preferred_spoken_form: "seventy-five percent"
+
+    decimal:
+      input: "3.5"
+      preferred_spoken_form: "three point five"
+
+    storage:
+      input: "256 GB"
+      preferred_spoken_form: "two hundred fifty-six gigabytes"
+
+    frequency:
+      input: "5 GHz"
+      preferred_spoken_form: "five gigahertz"
+
+  rule:
+    - "Spoken normalization must depend on technical context."
+
+acronyms:
+
+  mode:
+    context_aware: true
+
+  examples:
+
+    AI:
+      pronunciation: "A I"
+
+    API:
+      pronunciation: "A P I"
+
+    CPU:
+      pronunciation: "C P U"
+
+    GPU:
+      pronunciation: "G P U"
+
+    RAM:
+      pronunciation: "ram"
+
+    Wi-Fi:
+      pronunciation: "Wi-Fi"
+
+    URL:
+      default: "U R L"
+
+  rule:
+    - "Maintain a reviewed pronunciation dictionary instead of relying entirely on default TTS behavior."
+
+pronunciation_dictionary:
+
+  enabled: true
+
+  planned_path: "../data/pronunciation-dictionary.yaml"
+
+  categories:
+    - technology_terms
+    - company_names
+    - product_names
+    - acronyms
+    - model_names
+    - scientific_terms
+
+  learning:
+    automatic_addition: false
+
+  rule:
+    - "Harness may suggest pronunciation fixes."
+    - "Permanent dictionary additions require verification."
+
+  examples:
+    - term: "NVIDIA"
+      phonetic_strategy: "verified_custom"
+    - term: "Claude"
+      phonetic_strategy: "verified_custom"
+    - term: "OpenAI"
+      phonetic_strategy: "verified_custom"
+    - term: "PostgreSQL"
+      phonetic_strategy: "verified_custom"
+
+chunking:
+
+  provider: "Kokoro"
+
+  preferred_tokens:
+    min: 100
+    max: 200
+
+  soft_limits:
+    avoid_below_tokens: 10
+    avoid_above_tokens: 400
+
+  behavior:
+    - "Combine very short adjacent utterances when natural."
+    - "Split long narration at semantic boundaries."
+    - "Prefer paragraph or thought boundaries."
+    - "Never cut inside a number, acronym, product name, or semantic phrase."
+
+  rule:
+    - "Chunk boundaries must not create audible changes in meaning or rhythm."
+
+shorts_delivery:
+
+  characteristics:
+    - slightly_faster_than_long_form
+    - immediate
+    - conversational
+    - clear
+    - energetic_without_shouting
+
+  opening:
+    rule:
+      - "Hook should begin immediately."
+      - "No artificial intro pause."
+
+  pacing:
+    adaptive: true
+
+  pauses:
+    shorter_than_long_form: true
+
+  humor:
+    rule:
+      - "Allow a small pause before or after punchlines when it improves timing."
+
+long_form_delivery:
+
+  characteristics:
+    - relaxed
+    - conversational
+    - varied
+    - easy_to_follow
+    - less_rushed
+
+  pacing:
+    adaptive: true
+
+  rules:
+    - "Use short pauses between conceptual sections."
+    - "Do not maintain Shorts pacing for an entire 8-minute video."
+    - "Allow technical explanations additional breathing room."
+
+emotion:
+
+  default_level: "subtle"
+
+  allowed:
+    - curiosity
+    - mild_surprise
+    - light_amusement
+    - seriousness_when_required
+
+  prohibited:
+    - fake_laughter
+    - extreme_fear
+    - extreme_hype
+    - artificial_anger
+    - emotional_manipulation
+
+  rule:
+    - "Narrator emotion must follow the meaning of the sentence."
+
+voice_speed:
+
+  default_speed: 1.03
+
+  hardcoded_global_speed: false
+
+  initial_testing_range:
+    min: 0.95
+    max: 1.08
+
+  rule:
+    - "Use 1.03 as the default Oddly Technical narrator speed."
+    - "Allow small per-segment adjustments only when clarity or pacing genuinely requires them."
+    - "Do not speed up narration merely to shorten video duration."
+
+audio_generation:
+
+  intermediate_format:
+    preferred: "WAV"
+
+  lossy_generation:
+    allowed: false
+
+  rule:
+    - "Generate lossless narration first."
+    - "Compression happens only during final render."
+
+  keep_original_chunks: true
+
+audio_post_processing:
+
+  allowed:
+    - silence_trimming
+    - gentle_normalization
+    - light_EQ_when_required
+    - light_compression_when_required
+    - de_clicking
+    - fade_edges
+
+  avoid:
+    - heavy_pitch_change
+    - artificial_voice_transformation
+    - excessive_compression
+    - aggressive_noise_reduction
+    - processing_that_makes_voice_sound_synthetic
+
+  rule:
+    - "Post-processing should improve consistency, not redesign the narrator."
+
+silence_policy:
+
+  remove:
+    - accidental_long_leading_silence
+    - accidental_long_trailing_silence
+
+  preserve:
+    - meaningful_sentence_pauses
+    - comedic_timing
+    - conceptual_breaks
+
+  rule:
+    - "Do not algorithmically remove every silence."
+
+audio_QA:
+
+  mandatory_checks:
+    - audio_file_exists
+    - duration_valid
+    - no_clipping
+    - no_corrupted_chunks
+    - no_abnormal_silence
+    - no_missing_sentence
+    - pronunciation_review
+    - narration_matches_script
+    - volume_consistency
+
+  automatic_transcription_check:
+    enabled: true
+
+    method:
+      - local_ASR_backcheck
+
+    provider:
+      engine: "whisper.cpp"
+      model: "base.en"
+      device: "CPU"
+
+    compare:
+      generated_audio_to: "approved narration script"
+
+    normalization_before_compare:
+      - lowercase_for_comparison
+      - normalize_whitespace
+      - remove_nonsemantic_punctuation
+      - normalize_hyphen_variants
+      - normalize_spoken_numbers_and_digits
+      - normalize_percent_forms
+      - normalize_common_technical_unit_forms
+      - normalize_equivalent_terms_such_as_wifi_and_Wi-Fi
+
+    evaluation:
+      distinguish:
+        - semantic_mismatch
+        - formatting_difference
+        - number_representation_difference
+        - pronunciation_suspect
+
+    rule:
+      - "Formatting-only differences must not fail narration QA."
+      - "Meaningful missing, added, or substituted words must be investigated."
+      - "ASR mismatch is a QA signal, not automatic proof of TTS failure."
+
+    purpose:
+      - detect_missing_words
+      - detect_major_mispronunciations
+      - detect_TTS_hallucination
+      - detect_generation_failure
+
+  failure_behavior:
+    - regenerate_chunk
+    - apply_pronunciation_override
+    - slow_specific_chunk
+    - switch_voice_if_repeated
+    - escalate_to_human_review
+
+technical_term_QA:
+
+  mandatory_when_script_contains:
+    - uncommon_acronym
+    - product_name
+    - model_name
+    - scientific_term
+    - unusual_company_name
+    - foreign_name
+
+  process:
+    - check_dictionary
+    - verify_pronunciation
+    - render_test_sentence_when_needed
+    - approve_or_override
+
+subtitle_alignment:
+
+  source_of_truth: "final_generated_narration"
+
+  rules:
+    - "Subtitle timestamps must follow final audio, not estimated script timing."
+    - "Any regenerated narration chunk must trigger subtitle re-alignment."
+
+music_relationship:
+
+  narration_priority: "highest"
+
+  rules:
+    - "Background music must never mask speech."
+    - "Lower music during dense technical explanation."
+    - "Music may increase slightly during pauses or visual-only transitions."
+    - "Narration intelligibility always wins."
+
+narrator_versioning:
+
+  required_fields:
+    - provider
+    - model_version
+    - voice_id
+    - language_code
+    - speed
+    - generation_date
+    - pronunciation_dictionary_version
+
+  rule:
+    - "Every published video's narration configuration must be reproducible."
+
+voice_change_policy:
+
+  after_channel_launch:
+
+    primary_voice_change_requires:
+      - repeated_quality_problem
+      - material_provider_failure
+      - clear_analytics_or_brand_reason
+      - human_approval
+
+    prohibited:
+      - random_voice_rotation
+
+  migration:
+    rule:
+      - "Existing published videos are not re-narrated merely because a better voice is later found."
+
+platform_disclosure:
+
+  youtube:
+
+    synthetic_narrator_default:
+      disclose_as_realistic_AI_content: false
+
+    conditions_requiring_review:
+      - narrator_impersonates_real_person
+      - narration_is_presented_as_real_person_recording
+      - other_realistic_generated_or_altered_content_triggers_YouTube_policy
+
+    rule:
+      - "Ordinary production assistance and non-deceptive synthetic narration must be evaluated under current YouTube AI disclosure rules."
+      - "Never pretend synthetic narration is the recording of a real person."
+
+  facebook:
+
+    synthetic_narrator:
+      disclosure_default: true
+
+    reason:
+      - "Meta requires disclosure for organic realistic-sounding audio that was digitally created or altered."
+
+    rule:
+      - "Check and apply Facebook AI Info/disclosure during publication."
+      - "Revalidate policy periodically."
+
+  global:
+    - "Disclosure does not replace other content-policy requirements."
+    - "Never remove provenance metadata merely to avoid platform labeling."
+
+privacy_and_identity:
+
+  prohibited:
+    - cloning_creator_voice
+    - cloning_employee_voice
+    - cloning_public_figure_voice
+    - cloning_private_person_voice
+    - using_voice_to_imply_false_endorsement
+
+  rule:
+    - "Oddly Technical narrator must remain an independent synthetic brand narrator."
+
+benchmarking:
+
+  before_launch:
+    required: true
+
+  test_outputs:
+    - candidate_01.wav
+    - candidate_02.wav
+    - candidate_03.wav
+
+  evaluate_on:
+    - studio_headphones
+    - laptop_speaker
+    - smartphone_speaker
+
+  scorecard:
+    - naturalness
+    - clarity
+    - technical_pronunciation
+    - humor_delivery
+    - fatigue_over_long_listening
+    - channel_fit
+
+  human_selection_required: true
+
+fallback_behavior:
+
+  if_primary_TTS_unavailable:
+    - retry
+    - restart_local_provider
+    - use_approved_fallback_provider
+    - never_substitute_random_online_TTS
+
+  if_all_TTS_fails:
+    action: "block_render"
+
+core_rule:
+  - "Sound human enough to enjoy."
+  - "Stay synthetic enough to remain honest."
+  - "Pronounce technology correctly."
+  - "Keep one recognizable Oddly Technical voice."

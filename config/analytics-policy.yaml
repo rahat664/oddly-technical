@@ -1,0 +1,690 @@
+version: "1.0"
+
+metadata:
+  brand: "Oddly Technical"
+  policy_type: "analytics_learning_policy"
+  last_verified_at: "2026-09-08"
+  mutable_by_harness: false
+
+  principles:
+    - "Use platform data, not intuition alone."
+    - "Raw views are exposure, not proof of quality."
+    - "Learn from repeated patterns, not single outliers."
+    - "Compare like with like."
+    - "Shorts and long-form must be evaluated separately."
+    - "Never sacrifice viewer value merely to optimize a metric."
+
+data_integrity:
+
+  youtube:
+    source_priority:
+      - YouTube Analytics API
+      - YouTube Studio official analytics
+      - manual export from YouTube Studio
+
+    raw_views:
+      strategic_priority: "low"
+      reason: >
+        Public views may count from playback start and therefore are not
+        equivalent to engaged consumption.
+
+    engaged_views:
+      strategic_priority: "high"
+
+    unavailable_api_metrics:
+      rule: >
+        If an important Studio metric is unavailable through the API,
+        preserve a manual-import path rather than inventing or approximating it.
+
+  facebook:
+    source_priority:
+      - Meta official insights or API when accessible
+      - Professional Dashboard export
+      - manual analytics import
+
+    rule:
+      - "Do not infer Facebook qualified views from raw views."
+      - "Do not invent unavailable monetization metrics."
+
+measurement_windows:
+
+  realtime:
+    hours: 6
+    purpose: "monitor only"
+    strategy_changes_allowed: false
+
+  early:
+    hours: 24
+    purpose: "early diagnostic"
+    strategy_changes_allowed: false
+
+  primary:
+    hours: 72
+    purpose: "initial performance evaluation"
+
+  validation:
+    days: 7
+    purpose: "confirm initial interpretation"
+
+  mature:
+    days: 28
+    purpose: "topic and audience trend evaluation"
+
+  rules:
+    - "Do not declare a winner from the first few hours."
+    - "Re-score content when a later measurement window becomes available."
+    - "Retain every snapshot so performance trajectories can be analyzed."
+
+comparison:
+
+  principle: "Compare comparable content."
+
+  dimensions:
+    - platform
+    - format
+    - duration_bucket
+    - age_since_publish
+    - topic_family
+    - traffic_source_when_available
+
+  never_directly_compare:
+    - YouTube Shorts vs YouTube long-form
+    - Facebook Reels vs YouTube Shorts using identical thresholds
+    - 24-hour performance vs 7-day performance
+    - 20-second Short vs 90-second Short using raw average duration only
+
+baseline:
+
+  cold_start:
+    active_until:
+      minimum_published_shorts: 20
+      minimum_long_form_videos: 5
+
+    behavior:
+      - "Use broad internal heuristics cautiously."
+      - "Do not label topics permanently good or bad."
+      - "Prioritize experimentation and data collection."
+      - "Build channel-specific baselines as quickly as practical."
+
+  established:
+    rolling_window:
+      shorts_count: 30
+      long_form_count: 10
+
+    statistics:
+      - median
+      - percentile
+      - interquartile_range
+
+    prefer_median_over_mean: true
+
+    reason: >
+      Viral outliers can distort averages heavily on creator channels.
+
+confidence:
+
+  levels:
+
+    insufficient:
+      action:
+        - collect_more_data
+        - do_not_change_strategy
+
+    low:
+      action:
+        - record_signal
+        - do_not_make_major_change
+
+    medium:
+      action:
+        - allow_small_experiment_adjustments
+
+    high:
+      action:
+        - allow_strategy_recommendation
+
+  youtube_shorts:
+
+    high_confidence_when_any:
+      - engaged_views >= 1000
+      - shown_in_feed >= 3000
+
+    medium_confidence_when_any:
+      - engaged_views >= 300
+      - shown_in_feed >= 1000
+
+    note: >
+      These are internal operating thresholds, not YouTube ranking thresholds.
+
+  youtube_long_form:
+
+    high_confidence_when:
+      views >= 100
+      impressions >= 1000
+
+    medium_confidence_when_any:
+      - views >= 50
+      - impressions >= 500
+
+    note: >
+      YouTube warns that CTR on very new or low-view videos can vary widely,
+      so early packaging conclusions should be conservative.
+
+youtube_shorts:
+
+  primary_metrics:
+    - stayed_to_watch
+    - engaged_views
+    - average_percentage_viewed
+    - average_view_duration
+    - subscribers_gained
+    - shares
+
+  secondary_metrics:
+    - likes
+    - comments
+    - unique_viewers
+    - traffic_source
+    - geography
+
+  diagnostic_metrics:
+    - raw_views
+    - shown_in_feed
+
+  normalized_metrics:
+
+    subscriber_conversion:
+      formula: "subscribers_gained / engaged_views * 1000"
+      unit: "subscribers_per_1000_engaged_views"
+
+    share_rate:
+      formula: "shares / engaged_views * 1000"
+      unit: "shares_per_1000_engaged_views"
+
+    like_rate:
+      formula: "likes / engaged_views * 1000"
+
+    comment_rate:
+      formula: "comments / engaged_views * 1000"
+
+  scores:
+
+    distribution_score:
+      range: "0-100"
+
+      weights:
+        stayed_to_watch: 30
+        average_percentage_viewed: 30
+        average_view_duration_relative_to_length: 20
+        share_rate: 10
+        like_and_comment_signal: 10
+
+      interpretation: >
+        Estimates how strongly viewers consumed and responded to the Short.
+        This is an Oddly Technical internal heuristic.
+
+    channel_value_score:
+      range: "0-100"
+
+      weights:
+        subscriber_conversion: 35
+        share_rate: 20
+        repeat_topic_interest: 15
+        returning_viewer_contribution_when_available: 15
+        target_audience_fit: 15
+
+      interpretation: >
+        Measures whether the Short helped build a durable audience,
+        not merely generate exposure.
+
+    overall_short_score:
+
+      weights:
+        distribution_score: 65
+        channel_value_score: 35
+
+  retention_analysis:
+
+    inspect:
+      - opening_drop
+      - first_major_drop
+      - replay_or_retention_spikes
+      - ending_retention
+
+    diagnoses:
+
+      early_drop:
+        possible_causes:
+          - weak_hook
+          - slow_opening
+          - visual_mismatch
+          - unclear_promise
+
+      middle_drop:
+        possible_causes:
+          - pacing_problem
+          - explanation_too_complex
+          - unnecessary_scene
+          - promise_not_progressing
+
+      late_drop:
+        possible_causes:
+          - payoff_arrived_too_early
+          - CTA_too_long
+          - ending_overextended
+
+    rule:
+      - "Retention diagnosis proposes hypotheses, not facts."
+
+youtube_long_form:
+
+  primary_metrics:
+    - impressions
+    - impressions_ctr
+    - average_view_duration
+    - average_percentage_viewed
+    - watch_time
+    - subscribers_gained
+    - audience_retention
+
+  secondary_metrics:
+    - shares
+    - comments
+    - likes
+    - unique_viewers
+    - returning_viewers
+    - traffic_sources
+    - geography
+
+  normalized_metrics:
+
+    subscriber_conversion:
+      formula: "subscribers_gained / views * 1000"
+
+    share_rate:
+      formula: "shares / views * 1000"
+
+    watch_time_per_view:
+      formula: "watch_time_minutes / views"
+
+  scores:
+
+    packaging_score:
+      range: "0-100"
+
+      weights:
+        impressions_ctr_relative_to_channel: 70
+        correct_audience_watch_quality: 30
+
+      rules:
+        - "High CTR plus poor retention is not a packaging success."
+        - "Never optimize thumbnail/title for clicks alone."
+
+    content_score:
+      range: "0-100"
+
+      weights:
+        average_percentage_viewed: 30
+        average_view_duration: 20
+        retention_quality: 25
+        share_rate: 10
+        subscriber_conversion: 15
+
+    audience_building_score:
+      range: "0-100"
+
+      weights:
+        subscriber_conversion: 35
+        returning_viewer_signal: 30
+        shares: 15
+        target_audience_fit: 20
+
+    overall_long_form_score:
+
+      weights:
+        packaging_score: 20
+        content_score: 55
+        audience_building_score: 25
+
+  ctr_rules:
+
+    - "Do not use universal CTR targets as hard pass/fail rules."
+    - "Compare primarily against Oddly Technical videos with similar traffic sources."
+    - "Consider impressions volume before interpreting CTR."
+    - "High CTR with low average view duration may indicate misleading packaging."
+
+  retention:
+
+    analyze_segments:
+      - first_30_seconds
+      - setup
+      - first_explanation
+      - midpoint
+      - payoff
+      - CTA
+
+    record:
+      - drop_timestamp
+      - script_segment
+      - scene_type
+      - narration_type
+      - visual_type
+
+facebook_reels:
+
+  primary_metrics_when_available:
+    - qualified_views
+    - watch_time
+    - follower_growth
+    - shares
+    - deeper_engagement
+
+  secondary_metrics:
+    - raw_views
+    - reactions
+    - comments
+    - reach
+
+  monetized_phase:
+    include:
+      - earnings_rate
+      - non_qualified_views
+      - non_qualified_reason
+
+  normalized_metrics:
+
+    follower_conversion:
+      formula: "followers_gained / qualified_views * 1000"
+      fallback: "followers_gained / views * 1000"
+
+    share_rate:
+      formula: "shares / qualified_views * 1000"
+      fallback: "shares / views * 1000"
+
+  rules:
+    - "Qualified views take priority over raw views when available."
+    - "Original-content performance must be tracked separately from repost experiments."
+    - "Do not compare Facebook earnings using raw views alone."
+
+topic_learning:
+
+  store_for_every_video:
+    - primary_topic
+    - topic_family
+    - angle
+    - hook_type
+    - humor_type
+    - duration
+    - template
+    - visual_strategy
+    - narrator
+    - publish_day
+    - publish_time
+
+  topic_score_inputs:
+    - recent_performance
+    - historical_performance
+    - subscriber_conversion
+    - share_rate
+    - retention
+    - trend_demand
+    - freshness
+    - competition
+    - originality
+    - target_market_fit
+
+  repetition_control:
+
+    maximum_recent_same_topic_family:
+      videos: 3
+      rolling_published_videos: 10
+
+    rule:
+      - "A winning topic may be explored from new angles."
+      - "Do not repeatedly remake the same explanation."
+
+hook_learning:
+
+  tracked_types:
+    - question
+    - surprising_fact
+    - relatable_problem
+    - myth_busting
+    - contradiction
+    - humorous_observation
+    - story_open
+    - direct_claim
+
+  store:
+    - exact_hook
+    - hook_type
+    - word_count
+    - spoken_duration
+    - first_scene_visual_type
+
+  evaluation:
+    primary:
+      - stayed_to_watch
+      - early_retention
+
+  rule:
+    - "Do not conclude a hook style is universally superior from one video."
+
+duration_learning:
+
+  shorts_buckets_seconds:
+    - "0-20"
+    - "21-30"
+    - "31-40"
+    - "41-60"
+    - "61-90"
+    - "91-180"
+
+  long_form_buckets_minutes:
+    - "0-5"
+    - "5-7"
+    - "7-10"
+    - "10-15"
+    - "15+"
+
+  rules:
+    - "Evaluate percentage viewed together with absolute watch duration."
+    - "Do not shorten valuable explanations solely to maximize completion percentage."
+
+visual_learning:
+
+  track:
+    - motion_graphics
+    - stock_video
+    - stock_image
+    - diagram
+    - typography
+    - chart
+    - mixed
+
+  evaluate_against:
+    - retention
+    - share_rate
+    - stayed_to_watch
+
+  rule:
+    - "Visual correlation does not prove visual causation."
+
+geography:
+
+  priority_markets:
+    - US
+    - UK
+    - Canada
+    - Australia
+
+  track:
+    - viewer_share
+    - watch_time_share
+    - subscriber_share
+
+  strategic_use: "secondary"
+
+  rule:
+    - "Do not damage content quality merely to force high-RPM geography."
+    - "Geographic fit can break ties between otherwise similar topic opportunities."
+
+outlier_control:
+
+  viral_definition:
+    internal_rule: >
+      Performance above the rolling 95th percentile of comparable channel content.
+
+  viral_video_behavior:
+    - record_as_outlier
+    - analyze_separately
+    - generate_followup_experiment
+    - do_not_immediately_rewrite_strategy
+
+  failed_video_behavior:
+    - diagnose
+    - test_alternative_explanation
+    - avoid_permanent_topic_rejection_from_single_failure
+
+strategy_change_rules:
+
+  minor_change:
+    examples:
+      - alter_hook_preference_weight
+      - adjust_duration_preference
+      - change_visual_mix
+
+    require:
+      - minimum_3_comparable_videos
+      - medium_or_high_confidence
+
+  major_change:
+    examples:
+      - change_content_pillar_weight
+      - substantially_change_channel_tone
+      - radically_change_publish_frequency
+
+    require:
+      - minimum_5_comparable_videos
+      - repeated_pattern
+      - high_confidence
+      - human_approval
+
+  constitution_change:
+    automatic: false
+    human_approval_required: true
+
+experimentation:
+
+  principle: "Change one important variable at a time where practical."
+
+  variables:
+    - hook
+    - topic_angle
+    - duration
+    - visual_style
+    - humor_level
+    - title
+    - thumbnail
+    - CTA
+
+  experimental_share:
+    initial_target_percent: 20
+
+  rules:
+    - "Do not let experimentation disappear after early success."
+    - "Reserve some publishing capacity for new ideas."
+
+winner_definition:
+
+  strong_video:
+    conditions:
+      - overall_score >= 70
+      - confidence in ["medium", "high"]
+
+  breakout_video:
+    conditions:
+      - overall_score >= 85
+      - performance_percentile >= 90
+      - confidence == "high"
+
+  weak_video:
+    conditions:
+      - overall_score < 40
+      - confidence in ["medium", "high"]
+
+  rules:
+    - "Scores are internal prioritization tools, not platform truth."
+    - "A high-value niche video may be retained even with modest distribution."
+
+recommendation_engine:
+
+  daily_output:
+    topic_candidates: 5
+
+  each_candidate_must_include:
+    - topic
+    - angle
+    - why_now
+    - target_viewer
+    - hook_options
+    - predicted_format
+    - historical_similarity
+    - risk
+    - confidence
+    - topic_score
+
+  weekly_output:
+    include:
+      - strongest_topic_family
+      - weakest_topic_family
+      - strongest_hook_type
+      - strongest_duration_bucket
+      - strongest_visual_pattern
+      - subscriber_conversion_leader
+      - biggest_retention_problem
+      - recommended_experiments
+      - long_form_candidate
+
+  rules:
+    - "Recommendations must explain why."
+    - "Never output a recommendation based solely on raw views."
+
+human_review:
+
+  required_for:
+    - major_strategy_change
+    - constitution_change
+    - permanent_topic_blacklist
+    - major_niche_shift
+    - new_language_launch
+
+  not_required_for:
+    - generating recommendations
+    - collecting analytics
+    - calculating scores
+    - identifying anomalies
+
+data_retention:
+
+  retain:
+    - raw_metric_snapshots
+    - normalized_metrics
+    - score_versions
+    - script_metadata
+    - topic_metadata
+    - hook_metadata
+    - visual_metadata
+    - strategy_version_used
+
+  principle: >
+    Never overwrite historical measurements when a score changes.
+    Append new snapshots so learning decisions remain auditable.
+
+core_learning_rule:
+  - "Observe."
+  - "Compare."
+  - "Form a hypothesis."
+  - "Test."
+  - "Replicate."
+  - "Then adapt."

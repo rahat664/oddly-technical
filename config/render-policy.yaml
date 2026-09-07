@@ -1,0 +1,770 @@
+version: "1.0"
+
+metadata:
+  brand: "Oddly Technical"
+  policy_type: "video_render_and_delivery_policy"
+  last_verified_at: "2026-09-08"
+  mutable_by_harness: false
+
+principles:
+  - "Render once from clean source assets."
+  - "Compatibility before unnecessary codec complexity."
+  - "Narration clarity before music or visual effects."
+  - "Every final file must pass automated technical QA."
+  - "Platform-specific exports may differ, but the clean master remains authoritative."
+
+render_engine:
+
+  primary: "FFmpeg"
+
+  requirements:
+    - filters_enabled
+    - H264_support
+    - AAC_support
+    - subtitles_support
+    - loudnorm_support
+
+  hardware_acceleration:
+    preferred: true
+
+    system:
+      GPU: "Intel Arc A380 6GB"
+
+    preferred_encoder:
+      codec: "H.264"
+      ffmpeg_encoder: "h264_qsv"
+
+    fallback_encoder:
+      codec: "H.264"
+      ffmpeg_encoder: "libx264"
+
+    optional_encoders:
+      - hevc_qsv
+      - av1_qsv
+
+    rules:
+      - "Detect encoder availability at startup."
+      - "Run a short test encode before enabling hardware mode."
+      - "If QSV fails, automatically fall back to libx264."
+      - "Never fail an entire production because hardware acceleration is unavailable."
+
+codec_strategy:
+
+  final_distribution:
+
+    container: "MP4"
+
+    video:
+      codec: "H.264"
+      profile: "High"
+      scan: "progressive"
+      chroma_subsampling: "4:2:0"
+      pixel_format: "yuv420p"
+
+    audio:
+      codec: "AAC-LC"
+      channels: 2
+      sample_rate_hz: 48000
+
+    fast_start:
+      enabled: true
+
+  reason:
+    - "H.264 MP4 provides broad YouTube, Facebook, browser and mobile compatibility."
+
+  AV1:
+    hardware_supported: true
+
+    default_distribution_codec: false
+
+    future_use:
+      - archival_experiment
+      - quality_size_testing
+      - platform_specific_testing
+
+    rule:
+      - "Do not introduce AV1 into the MVP unless there is a measured benefit."
+
+shorts_master:
+
+  canvas:
+    width: 1080
+    height: 1920
+    aspect_ratio: "9:16"
+    pixel_aspect_ratio: "1:1"
+
+  frame_rate:
+    default_fps: 30
+
+    allowed:
+      - 24
+      - 25
+      - 30
+      - 50
+      - 60
+
+    rule:
+      - "Do not create artificial 60 fps unless source motion genuinely benefits."
+      - "30 fps is the Oddly Technical default for generated motion graphics."
+
+  color:
+    mode: "SDR"
+    standard: "BT.709"
+    bit_depth: 8
+
+  platform_outputs:
+
+    youtube_short:
+      width: 1080
+      height: 1920
+      codec: "H.264"
+      audio: "AAC-LC"
+
+    facebook_reel:
+      width: 1080
+      height: 1920
+      codec: "H.264"
+      audio: "AAC-LC"
+
+  clean_master:
+    no_platform_watermark: true
+    no_burned_platform_UI: true
+
+long_form_master:
+
+  canvas:
+    width: 1920
+    height: 1080
+    aspect_ratio: "16:9"
+    pixel_aspect_ratio: "1:1"
+
+  frame_rate:
+    default_fps: 30
+
+  color:
+    mode: "SDR"
+    standard: "BT.709"
+    bit_depth: 8
+
+  final:
+    container: "MP4"
+    codec: "H.264"
+    audio: "AAC-LC"
+
+resolution_policy:
+
+  never:
+    - render_below_1080_short_side_for_final_output
+    - stretch_source_aspect_ratio
+    - distort_images
+    - upscale_low_quality_assets_without_review
+
+  asset_fit_modes:
+    allowed:
+      - contain
+      - cover
+      - crop
+      - blurred_background_fill
+
+    rule:
+      - "Subject-aware crop must be preferred over blind center crop."
+
+safe_zones:
+
+  shorts:
+
+    source: "Oddly Technical conservative production safe zone"
+
+    critical_content:
+      top_percent: 10
+      bottom_percent: 18
+      left_percent: 7
+      right_percent: 10
+
+    applies_to:
+      - headlines
+      - important_numbers
+      - diagrams
+      - CTA
+      - faces_or_primary_subjects
+
+    rule:
+      - "Platform UI placement may vary by device."
+      - "These are conservative house margins, not claims about exact platform UI dimensions."
+
+  long_form:
+
+    title_safe_percent: 5
+
+  QA:
+    detect_text_outside_safe_zone: true
+
+scene_composition:
+
+  rules:
+    - "One primary visual idea per scene."
+    - "Do not overload scenes with unrelated assets."
+    - "Motion should guide attention."
+    - "Important visual information must remain visible long enough to understand."
+
+  short_form:
+
+    initial_visual_activity:
+      deadline_seconds: 0.5
+
+    typical_visual_change_seconds:
+      min: 1.5
+      max: 4.0
+
+    rule:
+      - "Visual changes are pacing guidance, not mandatory cuts."
+
+  long_form:
+
+    rule:
+      - "Allow visuals to remain longer when comprehension benefits."
+      - "Avoid maintaining hyperactive Shorts pacing throughout long-form."
+
+transitions:
+
+  preferred:
+    - hard_cut
+    - fade
+    - slide
+    - scale
+    - masked_reveal
+    - motion_match
+
+  avoid:
+    - random_transition_pack
+    - excessive_spin
+    - excessive_zoom
+    - constant_glitch
+    - transitions_longer_than_content_needs
+
+  typical_duration_ms:
+    min: 120
+    max: 350
+
+subtitles:
+
+  enabled_by_default:
+    shorts: true
+    long_form: true
+
+  source:
+    "final narrator timing"
+
+  burned_in:
+
+    shorts: true
+
+    long_form:
+      default: false
+
+  sidecar_files:
+    generate:
+      - SRT
+      - VTT
+
+  placement:
+
+    shorts:
+      horizontal_alignment: "center"
+      vertical_region: "lower_middle"
+
+      rules:
+        - "Remain above bottom platform UI."
+        - "Do not cover important visual subjects."
+
+  segmentation:
+
+    preferred_words_per_line:
+      min: 2
+      max: 7
+
+    maximum_lines: 2
+
+    rules:
+      - "Split by natural spoken phrase."
+      - "Avoid one-word rapid flashing except deliberate emphasis."
+      - "Never display an entire paragraph."
+
+  emphasis:
+
+    enabled: true
+
+    maximum_highlighted_words_per_phrase: 2
+
+    rule:
+      - "Highlight meaningful keywords only."
+
+  styling:
+
+    high_contrast: true
+    outline_or_shadow: true
+
+    rules:
+      - "Captions must remain readable over bright and dark footage."
+      - "Font must come from approved brand font assets."
+
+audio:
+
+  internal_working_format:
+
+    narration:
+      codec: "PCM"
+      container: "WAV"
+      sample_rate_hz: 48000
+
+    music:
+      normalize_before_mix: true
+
+  final:
+    codec: "AAC-LC"
+    sample_rate_hz: 48000
+    channels: 2
+
+  final_bitrate_kbps:
+    preferred: 192
+    minimum: 128
+    maximum: 256
+
+loudness:
+
+  measurement:
+    standard: "EBU R128 compatible"
+    tool: "FFmpeg loudnorm"
+
+  house_target:
+    integrated_LUFS: -16
+    max_true_peak_dBTP: -1.5
+
+  note:
+    - "This is an Oddly Technical production target, not a claimed YouTube or Facebook requirement."
+
+  process:
+    preferred: "two_pass_loudness_normalization"
+
+  rules:
+    - "Measure first."
+    - "Normalize final mix rather than independently maximizing every track."
+    - "Never introduce clipping to hit a loudness target."
+
+narration_mix:
+
+  priority: "highest"
+
+  target:
+    always_intelligible: true
+
+  rules:
+    - "Music must not compete with narration."
+    - "Speech should remain intelligible on ordinary phone speakers."
+    - "Dense technical passages may receive stronger music ducking."
+
+music_mix:
+
+  default:
+    enabled: true
+    optional: true
+
+  ducking:
+
+    enabled: true
+
+    method:
+      preferred: "sidechain_compression_or_volume_automation"
+
+  rules:
+    - "Silence is allowed."
+    - "Do not force music into every video."
+    - "Music must never be used to disguise weak pacing."
+
+sound_effects:
+
+  rules:
+    - "Use sparingly."
+    - "Support actions, reveals or humor."
+    - "Avoid constant notification sounds."
+    - "Do not create listener fatigue."
+
+audio_QA:
+
+  automatic:
+    - detect_clipping
+    - detect_extended_silence
+    - detect_missing_audio
+    - measure_integrated_loudness
+    - measure_true_peak
+    - verify_stereo_output
+    - verify_sample_rate
+
+  human:
+    - phone_speaker_test
+    - headphone_test_for_long_form
+
+text_rendering:
+
+  requirements:
+    - antialiasing
+    - high_resolution
+    - no_clipping
+    - no_overflow
+    - correct_font_loaded
+
+  autofit:
+    enabled: true
+
+    behavior:
+      - reduce_font_size_until_fit
+      - wrap_at_semantic_boundary
+      - reject_scene_if_minimum_readable_size_is_breached
+
+  prohibited:
+    - silently_cutting_text
+    - shrinking_to_unreadable_size
+
+motion_graphics:
+
+  rendering:
+    preferred:
+      - vector_first
+      - high_resolution_raster_when_needed
+
+  rules:
+    - "Render SVG/vector assets directly where practical."
+    - "Avoid repeated lossy re-encoding between pipeline stages."
+
+stock_video_processing:
+
+  allowed:
+    - crop
+    - scale
+    - speed_adjustment_with_reason
+    - subtle_color_correction
+    - stabilization_when_needed
+
+  prohibited:
+    - excessive_speed_change_to_fake_originality
+    - artificial_frame_interpolation_without_reason
+    - destructive_filtering
+
+  preserve:
+    - source_aspect_ratio
+    - natural_motion
+
+images:
+
+  processing:
+    - high_quality_scale
+    - subject_aware_crop
+    - subtle_pan
+    - subtle_zoom
+    - layered_motion_when_useful
+
+  rules:
+    - "Do not rely on static slideshow presentation."
+    - "Movement must remain subtle enough to avoid distracting from narration."
+
+charts_and_diagrams:
+
+  requirements:
+    - readable_labels
+    - accurate_values
+    - source_data_traceable
+    - mobile_legibility
+
+  rules:
+    - "Never invent chart data for decoration."
+    - "Decorative pseudo-data is prohibited."
+
+thumbnail_render:
+
+  long_form:
+
+    canvas:
+      width: 1280
+      height: 720
+      aspect_ratio: "16:9"
+
+    format:
+      preferred: "JPG"
+      alternate: "PNG"
+
+    variants:
+      generate: 3
+
+    QA:
+      - mobile_preview
+      - text_legibility
+      - no_misleading_visual
+      - no_private_asset
+      - title_thumbnail_complementarity
+
+  shorts:
+
+    custom_thumbnail_asset:
+      generate: true
+
+    usage:
+      - archive
+      - Facebook_cover_when_needed
+      - future_platform_support
+
+    rule:
+      - "Do not depend on Shorts thumbnail for feed performance."
+
+encoding:
+
+  H264:
+
+    hardware:
+
+      encoder: "h264_qsv"
+
+      preferred:
+        quality_mode: "quality"
+
+      rule:
+        - "Exact FFmpeg QSV quality parameters will be benchmarked on the local machine before production lock."
+
+    software:
+
+      encoder: "libx264"
+
+      preferred_preset: "medium"
+      preferred_CRF: 18
+
+  bitrate:
+
+    strategy: "quality_based"
+
+    rule:
+      - "Do not hardcode unnecessarily low bitrate."
+      - "YouTube accepts variable bitrate and does not require a strict upload bitrate ceiling."
+
+  faststart:
+    ffmpeg_flag: "+faststart"
+
+temporary_files:
+
+  intermediate_video:
+    avoid_lossy_reencoding: true
+
+  preferred:
+    - image_sequences_when_required
+    - lossless_or_near_lossless_intermediate
+    - direct_filtergraph_render
+
+  cleanup:
+    after_successful_project_archive: true
+
+render_queue:
+
+  principle:
+    - "Do not run heavy LLM inference and final GPU encoding simultaneously on the Arc A380 unless benchmarks show adequate headroom."
+
+  stages:
+
+    - research
+    - script
+    - TTS
+    - asset_processing
+    - release_AI_resources
+    - render
+    - encode
+    - technical_QA
+
+  GPU:
+    max_heavy_jobs_concurrently: 1
+
+  CPU:
+    background_jobs_allowed: true
+
+hardware_detection:
+
+  startup_checks:
+
+    - ffmpeg_installed
+    - ffprobe_installed
+    - h264_qsv_available
+    - libx264_available
+    - AAC_encoder_available
+    - loudnorm_filter_available
+
+  benchmark:
+
+    required_once_per_machine: true
+
+    test_clip_seconds: 15
+
+    compare:
+      - h264_qsv_render_time
+      - libx264_render_time
+      - output_size
+      - visual_quality
+
+    output:
+      save_to: "../data/hardware-benchmark.json"
+
+technical_QA:
+
+  use:
+    - ffprobe
+    - FFmpeg
+    - custom_validation
+
+  mandatory_final_checks:
+
+    container:
+      expected: "MP4"
+
+    video_codec:
+      expected: "H.264"
+
+    pixel_format:
+      expected: "yuv420p"
+
+    progressive_scan:
+      expected: true
+
+    audio_codec:
+      expected: "AAC"
+
+    sample_rate:
+      expected: 48000
+
+    resolution:
+      match_target: true
+
+    frame_rate:
+      match_project: true
+
+    duration:
+      match_expected_tolerance_seconds: 0.25
+
+    audio:
+      present: true
+
+    video:
+      present: true
+
+    file:
+      playable: true
+      nonzero_size: true
+
+    visual:
+      no_black_frames_at_start: true
+      no_unexpected_long_black_frames: true
+      no_text_overflow: true
+
+    brand:
+      required_assets_loaded: true
+
+  fail_behavior:
+    automatic_fix_when_safe:
+      - missing_faststart
+      - metadata_issue
+      - minor_audio_normalization_issue
+
+    rerender_required:
+      - missing_scene
+      - text_overflow
+      - corrupted_audio
+      - wrong_resolution
+      - wrong_aspect_ratio
+      - broken_subtitles
+      - failed_asset
+
+    block_publication:
+      - unresolved_render_failure
+      - rights_failure
+      - factual_QA_failure
+
+preview_generation:
+
+  before_final_approval:
+
+    shorts:
+      generate_low_resolution_preview: true
+
+    long_form:
+      generate_preview: true
+
+  purpose:
+    - faster_human_review
+
+  rule:
+    - "Final production render happens only after content-level approval where practical."
+
+outputs:
+
+  shorts_project:
+
+    expected:
+      - master_1080x1920.mp4
+      - youtube_short.mp4
+      - facebook_reel.mp4
+      - subtitles.srt
+      - subtitles.vtt
+      - narration.wav
+      - cover.jpg
+      - metadata.json
+      - render-report.json
+
+  long_form_project:
+
+    expected:
+      - master_1920x1080.mp4
+      - youtube.mp4
+      - subtitles.srt
+      - subtitles.vtt
+      - narration.wav
+      - thumbnail_01.jpg
+      - thumbnail_02.jpg
+      - thumbnail_03.jpg
+      - chapters.json
+      - metadata.json
+      - render-report.json
+
+render_report:
+
+  required_fields:
+    - project_id
+    - render_started_at
+    - render_finished_at
+    - FFmpeg_version
+    - encoder_used
+    - hardware_acceleration_used
+    - width
+    - height
+    - frame_rate
+    - duration
+    - video_codec
+    - audio_codec
+    - audio_sample_rate
+    - integrated_loudness
+    - true_peak
+    - output_size_bytes
+    - QA_result
+
+reproducibility:
+
+  save:
+    - scene_plan_version
+    - asset_manifest
+    - narration_configuration
+    - subtitle_version
+    - render_policy_version
+    - FFmpeg_command_or_equivalent_render_manifest
+
+  rule:
+    - "A published video should be reproducible from its archived project metadata."
+
+core_rule:
+  - "Explain clearly."
+  - "Render cleanly."
+  - "Encode compatibly."
+  - "Verify automatically."
+  - "Publish only after QA."

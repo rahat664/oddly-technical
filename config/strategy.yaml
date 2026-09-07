@@ -1,0 +1,663 @@
+version: "1.0"
+
+metadata:
+  brand: "Oddly Technical"
+  strategy_type: "adaptive_operating_strategy"
+  created_at: "2026-09-08"
+
+  mutable:
+    automatically: false
+    by_recommendation_engine: true
+    human_approval_required_for_major_changes: true
+
+  principle:
+    - "This file contains experiments and operating preferences, not permanent brand law."
+    - "Analytics may recommend changes."
+    - "Quality gates override publishing targets."
+
+goals:
+
+  primary:
+    - build a recognizable global English tech media brand
+    - discover repeatable high-retention content formats
+    - build subscribers and returning viewers
+    - qualify for platform monetization
+    - develop a long-form audience alongside Shorts reach
+
+  secondary:
+    - build Facebook audience using the same original content engine
+    - create a reusable content-production system
+    - learn which topics attract high-value English-speaking audiences
+
+  avoid:
+    - chasing raw views at the expense of audience quality
+    - becoming a generic AI-news channel
+    - becoming a repetitive content farm
+    - sacrificing factual quality for publishing frequency
+
+launch_phase:
+
+  duration_days: 90
+
+  purpose:
+    - establish channel baseline
+    - identify strong content pillars
+    - identify strong hooks
+    - identify optimal duration ranges
+    - identify visual patterns
+    - identify subscriber-converting topics
+    - identify geographic audience distribution
+
+  success_definition:
+    rule: >
+      Success is evidence of improving audience response and repeatable winning
+      formats, not reaching one fixed view target within 90 days.
+
+content_generation:
+
+  shorts:
+
+    candidates_per_day: 5
+
+    target_publish_per_day: 2
+
+    rule:
+      - "Generate more candidates than are published."
+      - "Publish only candidates that pass topic, research, originality, and QA gates."
+      - "Publishing zero or one Short is preferable to publishing weak content."
+
+    candidate_ranking:
+      select_top: 2
+
+      minimum_requirements:
+        topic_score: 65
+        factual_confidence: "high"
+        originality_passed: true
+        brand_fit_passed: true
+
+  long_form:
+
+    target_per_week: 1
+
+    rule:
+      - "One per week is a target, not an obligation."
+      - "Skip a week rather than stretch a weak idea."
+      - "Long-form must have enough narrative depth to justify its duration."
+
+    topic_sources:
+      preferred:
+        - successful_short_topic
+        - strong_unpublished_research_topic
+        - evergreen_high-value_topic
+        - timely_topic_with_long_form_depth
+
+shorts_strategy:
+
+  preferred_duration_seconds:
+    minimum: 20
+    target_min: 25
+    target_max: 45
+    soft_max: 60
+
+  experimental_duration_seconds:
+    allowed_up_to: 180
+
+  rule:
+    - "Do not cut an explanation merely to hit a duration target."
+    - "Duration must be learned from analytics."
+    - "Test longer Shorts only when the idea genuinely benefits."
+
+  structure:
+
+    default:
+      - hook
+      - curiosity_setup
+      - mechanism_or_explanation
+      - payoff
+      - optional_micro_cta
+
+    hook_deadline_seconds: 2
+
+    visual_change_target_seconds:
+      typical_min: 1.5
+      typical_max: 4
+
+    rule:
+      - "Visual changes must serve comprehension, not create meaningless motion."
+
+  CTA:
+
+    default: "none_or_light"
+
+    examples:
+      - natural follow prompt
+      - related-question tease
+      - long-form pointer
+
+    avoid:
+      - subscribe before value
+      - repeated begging
+      - engagement bait
+
+long_form_strategy:
+
+  preferred_duration_minutes:
+    target_min: 6
+    target_max: 10
+
+  soft_range_minutes:
+    min: 5
+    max: 12
+
+  rule:
+    - "Story determines duration."
+    - "Do not pad videos to increase watch time."
+
+  default_structure:
+    - cold_open
+    - central_question
+    - why_it_matters
+    - mechanism
+    - real_world_example
+    - deeper_or_surprising_detail
+    - misconception_or_myth
+    - resolution
+    - natural_cta
+
+  shorts_connection:
+
+    derive_short_clips_from_long_form: true
+
+    target_reusable_short_ideas:
+      min: 2
+      max: 4
+
+    rule:
+      - "Do not simply crop random long-form segments."
+      - "Each derived Short must function as a complete standalone story."
+
+content_mix:
+
+  rolling_window_videos: 20
+
+  target_percentages:
+
+    evergreen_curiosity: 45
+
+    current_or_timely_tech: 20
+
+    cybersecurity_privacy: 10
+
+    AI_and_algorithms: 10
+
+    experimental_topics: 15
+
+  rule:
+    - "These are starting allocations, not quotas."
+    - "Analytics may recommend changing pillar weights."
+    - "Do not let AI news dominate the brand."
+
+editorial_formats:
+
+  rotate_between:
+    - everyday_tech_mystery
+    - myth_busting
+    - hidden_mechanism
+    - unexpected_fact
+    - relatable_tech_problem
+    - how_it_actually_works
+    - technology_history
+    - privacy_or_security_explainer
+    - AI_explained
+    - weird_gadget_or_system
+
+  repetition_rule:
+    - "Do not publish the same editorial format more than three times consecutively."
+    - "Topic and visual variation must remain genuine."
+
+humor_strategy:
+
+  target_level:
+    educational_percent: 70
+    humor_percent: 30
+
+  preferred:
+    - relatable_observation
+    - light_irony
+    - unexpected_comparison
+    - personification_of_technology
+    - mild_absurdity
+
+  avoid:
+    - meme_spam
+    - forced_gen_z_slang
+    - jokes_that_require_local_Bangladesh_context
+    - humor_that_delays_the_answer
+    - humor_that_changes_the_fact
+
+topic_intelligence:
+
+  daily_candidate_sources:
+
+    internal:
+      - previous_performance
+      - successful_topic_families
+      - unresolved_audience_questions
+      - previous_comments
+      - long_form_opportunities
+
+    external:
+      - YouTube_search_and_recent_videos
+      - Google_Trends
+      - official_technology_announcements
+      - reputable_technology_news
+      - product_or_platform_updates
+      - research_and_science_sources
+
+  topic_scoring:
+
+    dimensions:
+
+      audience_curiosity:
+        weight: 20
+
+      brand_fit:
+        weight: 15
+
+      short_form_potential:
+        weight: 10
+
+      originality_opportunity:
+        weight: 15
+
+      demand_or_trend:
+        weight: 10
+
+      historical_channel_fit:
+        weight: 10
+
+      target_market_relevance:
+        weight: 5
+
+      evergreen_value:
+        weight: 5
+
+      subscriber_conversion_potential:
+        weight: 5
+
+      share_potential:
+        weight: 5
+
+    total: 100
+
+  penalties:
+
+    heavy_competition_without_unique_angle: -15
+
+    recently_repeated_topic: -20
+
+    weak_source_quality: -30
+
+    copyright_dependency: -25
+
+    generic_ai_list_content: -20
+
+    weak_payoff: -20
+
+  required_output_for_candidate:
+    - topic
+    - angle
+    - curiosity_gap
+    - target_viewer
+    - why_now
+    - strongest_fact
+    - hook_options
+    - estimated_duration
+    - visual_plan
+    - research_sources
+    - risks
+    - score
+    - confidence
+
+hook_strategy:
+
+  generate_per_candidate: 5
+
+  types_to_test:
+    - question
+    - surprising_fact
+    - contradiction
+    - relatable_problem
+    - humorous_observation
+    - myth_busting
+    - direct_claim
+
+  selection:
+    rule: >
+      Score hooks for curiosity, clarity, relevance, factual accuracy,
+      brevity, and promise-to-payoff alignment.
+
+  prohibited:
+    - fake_claim
+    - false_urgency
+    - misleading_question
+    - unresolved_clickbait
+
+visual_strategy:
+
+  priority_order:
+    - custom_motion_graphics
+    - licensed_stock_video
+    - original_diagram_or_chart
+    - licensed_stock_image
+    - original_typography_animation
+
+  target_mix:
+    motion_graphics_percent: 45
+    stock_video_percent: 30
+    stock_images_percent: 15
+    diagrams_charts_icons_percent: 10
+
+  rule:
+    - "Target mix is flexible per video."
+    - "Use the visual that best explains the idea."
+    - "No Neura UI or private screenshots."
+
+voice_strategy:
+
+  narrator:
+    creator_voice: false
+    primary_voice_count: 1
+
+  characteristics:
+    - natural
+    - conversational
+    - intelligent
+    - mildly_playful
+    - neutral_global_English
+    - not_overly_dramatic
+
+  pacing:
+    adaptive: true
+
+  rule:
+    - "Use one recognizable narrator voice wherever practical."
+    - "Do not clone or imitate a real person's voice."
+
+youtube_strategy:
+
+  publishing:
+
+    method: "scheduled"
+
+    default_visibility_before_approval: "private"
+
+    rule:
+      - "Use scheduling instead of requiring the owner to be online."
+      - "Do not hardcode a permanent best posting time."
+
+  cold_start_time_testing:
+
+    enabled: true
+
+    windows:
+      - target_region: "UK_and_Europe_overlap"
+      - target_region: "North_America_overlap"
+
+    rule:
+      - "Rotate reasonable publishing windows during cold start."
+      - "Do not attribute performance differences to timing without repeated evidence."
+
+  adaptive_timing:
+
+    enabled_when:
+      minimum_published_videos: 20
+
+    inputs:
+      - audience_activity
+      - geography
+      - historical_video_performance
+      - day_of_week
+
+    note: >
+      YouTube's Audience report shows when viewers are on YouTube,
+      but timing remains a secondary optimization compared with content quality.
+
+  shorts:
+
+    publish_target_per_day: 2
+
+    spacing:
+      avoid_back_to_back: true
+
+  long_form:
+
+    publish_target_per_week: 1
+
+    title_thumbnail_testing:
+      use_when_available: true
+      candidates: 3
+
+  community_posts:
+
+    enabled_after:
+      minimum_subscribers: 100
+
+    initial_target_per_week: 1
+
+    content:
+      - polls
+      - followup_questions
+      - tech_myth_votes
+      - upcoming_topic_choices
+
+facebook_strategy:
+
+  reels:
+
+    use_same_original_master: true
+
+    target_per_day: 2
+
+    requirements:
+      - platform_specific_caption
+      - no_YouTube_watermark
+      - AI_disclosure_checked
+      - original_asset_provenance_preserved
+
+  text_and_image_posts:
+
+    initial_target_per_week: 2
+
+    formats:
+      - funny_tech_observation
+      - myth_vs_reality
+      - simple_tech_fact
+      - question_or_poll
+
+  captions:
+
+    style:
+      - concise
+      - natural
+      - content_specific
+
+    hashtags:
+      preferred_count:
+        min: 0
+        max: 5
+
+      rule:
+        - "Use only relevant hashtags."
+        - "Hashtag use is optional."
+
+cross_platform:
+
+  master_content:
+    source: "Oddly Technical original production"
+
+  outputs:
+    youtube_short:
+      aspect_ratio: "9:16"
+
+    facebook_reel:
+      aspect_ratio: "9:16"
+
+  rule:
+    - "Render from a clean master."
+    - "Never download from one platform and re-upload to another."
+    - "Metadata is platform-specific even when video content is shared."
+
+experimentation:
+
+  target_share_percent: 20
+
+  rule:
+    - "Approximately one in five published pieces should test something meaningful."
+
+  variables:
+    - topic_family
+    - hook_type
+    - duration
+    - visual_style
+    - humor_style
+    - storytelling_structure
+
+  test_design:
+    prefer_single_major_variable_change: true
+
+90_day_plan:
+
+  phase_1:
+
+    days: "1-30"
+
+    focus:
+      - broad_topic_exploration
+      - establish_quality_baseline
+      - test_hook_types
+      - test_duration
+      - test_visual_styles
+
+    strategy_change_speed: "slow"
+
+  phase_2:
+
+    days: "31-60"
+
+    focus:
+      - increase_weight_of_replicated_winners
+      - introduce_recurring_formats
+      - improve_subscriber_conversion
+      - start_stronger_short_to_long_form_links
+
+    strategy_change_speed: "medium"
+
+  phase_3:
+
+    days: "61-90"
+
+    focus:
+      - concentrate_on_repeatable_strengths
+      - preserve_20_percent_experimentation
+      - optimize_long_form_packaging
+      - evaluate_geographic_audience
+      - assess_monetization_trajectory
+
+    strategy_change_speed: "evidence_based"
+
+quality_gate:
+
+  publish_only_if:
+
+    required:
+      research_passed: true
+      fact_check_passed: true
+      originality_passed: true
+      rights_passed: true
+      brand_fit_passed: true
+      technical_QA_passed: true
+      human_approval: true
+
+  rule:
+    - "Publishing target never overrides QA."
+
+failure_policy:
+
+  if_daily_candidates_are_weak:
+    action:
+      - regenerate_topics
+      - widen_research
+      - publish_fewer_videos
+
+  if_repeated_low_performance:
+    action:
+      - inspect_retention
+      - inspect_topic_fit
+      - inspect_hook
+      - inspect_visual_pacing
+      - run_controlled_experiments
+
+    avoid:
+      - increasing_volume_as_first_response
+
+success_policy:
+
+  if_video_breaks_out:
+    action:
+      - analyze_why
+      - identify_replicable_element
+      - create_one_or_two_related_experiments
+      - preserve_topic_diversity
+
+    avoid:
+      - cloning_the_same_video_repeatedly
+
+weekly_review:
+
+  day: "once_per_week"
+
+  harness_outputs:
+    - channel_summary
+    - strongest_short
+    - weakest_short
+    - strongest_topic_family
+    - strongest_hook
+    - best_duration_bucket
+    - subscriber_conversion_leader
+    - geographic_distribution
+    - long_form_performance
+    - Facebook_performance
+    - next_week_experiments
+
+  human_time_target_minutes:
+    min: 20
+    max: 40
+
+owner_workload_target:
+
+  stable_harness:
+
+    daily_minutes:
+      min: 20
+      target: 30
+      max: 45
+
+    weekly_long_form_review_minutes:
+      min: 45
+      max: 90
+
+  owner_tasks:
+    - approve_topics
+    - review_sensitive_facts
+    - preview_final_video
+    - approve_publication
+    - approve_major_strategy_changes
+
+core_operating_rule:
+  - "Research five."
+  - "Produce the strongest."
+  - "Publish only what deserves publication."
+  - "Measure."
+  - "Learn."
+  - "Repeat."

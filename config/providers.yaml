@@ -1,0 +1,916 @@
+version: "1.0"
+
+metadata:
+  brand: "Oddly Technical"
+  policy_type: "provider_registry"
+  last_verified_at: "2026-09-08"
+  mutable_by_harness: false
+
+principles:
+  - "Provider implementations must be replaceable."
+  - "Core workflows must depend on provider interfaces, not vendor-specific APIs."
+  - "Prefer local and zero-cost providers."
+  - "External paid APIs are disabled by default."
+  - "Provider failure must not silently reduce factual or rights quality."
+  - "Every provider must expose health and capability checks."
+
+cost_policy:
+
+  monthly_paid_API_budget_usd: 0
+
+  default:
+    paid_providers_enabled: false
+
+  rule:
+    - "No provider requiring payment may be activated without explicit human approval."
+    - "A free tier that can unexpectedly bill is treated as paid unless hard billing protection exists."
+
+interfaces:
+
+  required:
+
+    llm:
+      methods:
+        - generate
+        - generate_structured
+        - health_check
+        - model_info
+
+    tts:
+      methods:
+        - synthesize
+        - list_voices
+        - health_check
+
+    asr:
+      methods:
+        - transcribe
+        - health_check
+
+    asset_search:
+      methods:
+        - search
+        - download
+        - get_license_metadata
+
+    web_research:
+      methods:
+        - fetch
+        - health_check
+
+    trend_data:
+      methods:
+        - get_interest
+        - get_rising_topics
+
+    youtube_data:
+      methods:
+        - search_videos
+        - get_video_metadata
+        - get_channel_metadata
+
+    youtube_analytics:
+      methods:
+        - get_video_metrics
+        - get_channel_metrics
+
+    renderer:
+      methods:
+        - render
+        - probe
+        - benchmark
+
+    storage:
+      methods:
+        - query
+        - write
+        - migrate
+        - backup
+
+
+LLM:
+
+  primary:
+
+    provider_id: "llamacpp_sycl"
+
+    engine: "llama.cpp"
+
+    backend: "SYCL"
+
+    pinned_build:
+      version: "b10516"
+      commit: "b95502ba9"
+      reason:
+        - "Verified stable on Intel Arc A380."
+        - "Later tested build b10758 produced repeated Sysman warnings and materially worse generation performance."
+      auto_upgrade: false
+
+    upgrade_policy:
+      - "Never auto-upgrade llama.cpp."
+      - "Benchmark new builds side-by-side before replacing the pinned production build."
+
+    local: true
+
+    endpoint:
+      type: "OpenAI-compatible local server"
+      default_url: "http://127.0.0.1:8080"
+
+    hardware:
+      target: "Intel Arc A380 6GB"
+      device_family: "Intel Arc A-Series"
+
+    security:
+      bind_localhost_only: true
+      internet_exposure: false
+      cors_origins: "localhost"
+      cors_credentials: false
+      web_ui_enabled: false
+
+    model:
+
+      initial:
+        family: "Qwen3"
+        model: "Qwen3-4B"
+        format: "GGUF"
+        quantization_preference:
+          - Q4_K_M
+          - Q5_K_M
+
+        license: "Apache-2.0"
+
+      experimental:
+        - model: "Qwen3-8B"
+          format: "GGUF"
+          quantization_preference:
+            - Q4_K_M
+
+          condition:
+            - benchmark_passes
+            - acceptable_generation_speed
+            - stable_memory_usage
+
+    context:
+
+      production_initial_tokens: 8192
+
+      maximum_initial_cap: 16384
+
+      model_native_context: 32768
+
+      rule:
+        - "Do not allocate maximum model context by default."
+        - "Increase only when a workflow demonstrably requires it."
+        - "Memory usage and latency must be benchmarked before context increases."
+
+    modes:
+
+      fast:
+        thinking: false
+
+        use_for:
+          - metadata
+          - captions
+          - simple_rewrites
+          - candidate_filtering
+          - structured_transforms
+
+      reasoning:
+        thinking: true
+
+        use_for:
+          - topic_analysis
+          - complex_script_planning
+          - contradiction_analysis
+          - strategy_reasoning
+
+    generation_defaults:
+
+      thinking:
+        temperature: 0.6
+        top_p: 0.95
+        top_k: 20
+
+      non_thinking:
+        temperature: 0.7
+        top_p: 0.8
+        top_k: 20
+
+    structured_output:
+
+      required_for:
+        - topic_candidate
+        - research_dossier
+        - claim_extraction
+        - script_plan
+        - scene_plan
+        - asset_request
+        - analytics_recommendation
+
+      API:
+        endpoint: "/v1/chat/completions"
+
+        response_format:
+          type: "json_object"
+          schema_field: "schema"
+
+        note:
+          - "Verified on llama.cpp b10516 with Qwen3-4B Q4_K_M."
+          - "Do not use json_schema response type with this pinned build because it was observed to ignore the supplied schema."
+
+      validation:
+        JSON_schema_required: true
+        reject_missing_fields: true
+        reject_extra_fields: true
+        parse_before_use: true
+
+      retry_on_schema_failure:
+        max_attempts: 2
+
+      final_failure:
+        action: "block_stage"
+
+    startup:
+
+      required_checks:
+        - server_reachable
+        - model_loaded
+        - correct_model
+        - structured_output_test
+        - GPU_device_detected_when_expected
+
+  fallback:
+
+    provider_id: "ollama_local"
+
+    engine: "Ollama"
+
+    enabled: true
+
+    priority: 2
+
+    local: true
+
+    endpoint:
+      default_url: "http://127.0.0.1:11434"
+
+    role:
+      - CPU_fallback
+      - compatibility_fallback
+      - development_convenience
+
+    rule:
+      - "Do not assume Arc A380 GPU acceleration through Ollama."
+      - "Benchmark actual device usage before enabling Ollama as the production primary."
+
+  emergency_fallback:
+
+    provider_id: "llamacpp_cpu"
+
+    engine: "llama.cpp"
+
+    backend: "CPU"
+
+    enabled: true
+
+    priority: 3
+
+    model:
+      use_same_primary_GGUF: true
+
+    purpose:
+      - continue_pipeline_when_SYCL_backend_fails
+
+    performance_expectation: "slower"
+
+
+TTS:
+
+  primary:
+
+    provider_id: "kokoro_local"
+
+    engine: "Kokoro-82M"
+
+    local: true
+
+    license: "Apache-2.0"
+
+    model_source: "hexgrad/Kokoro-82M"
+
+    cache_path: "C:/OddlyTechnicalAI/models/kokoro/"
+
+    initial_voice_candidates:
+      - af_heart
+      - af_bella
+      - bf_emma
+
+    locked_voice:
+      value: "af_bella"
+      dialect: "American English"
+      human_approved: true
+      default_speed: 1.03
+
+    fallback_voice:
+      value: "af_heart"
+
+    rejected_voices:
+      - "bf_emma"
+
+    output:
+      format: "WAV"
+      native_sample_rate_hz: 24000
+      final_pipeline_sample_rate_hz: 48000
+
+    resampling:
+      required_before_final_mix: true
+      target_sample_rate_hz: 48000
+
+    failure:
+      retry_chunks: 2
+
+  fallback:
+
+    provider_id: "local_tts_fallback"
+
+    enabled: false
+
+    candidates:
+      - Piper
+
+    activation:
+      human_approval_required: true
+
+      conditions:
+        - Kokoro_unusable
+        - repeated_quality_failure
+
+
+ASR:
+
+  purpose:
+    - TTS_backcheck
+    - narration_QA
+
+  primary:
+
+    provider_id: "whisper_local"
+
+    local: true
+
+    initial_engine: "whisper.cpp"
+
+    pinned_build:
+      version: "v1.9.2"
+      auto_upgrade: false
+
+      executable:
+        path: "C:/OddlyTechnicalAI/whisper-v1.9.2/Release/whisper-cli.exe"
+
+      model:
+        path: "C:/OddlyTechnicalAI/models/whisper/ggml-base.en.bin"
+        id: "base.en"
+        SHA1: "137C40403D78FD54D454DA0F9BD998F78703390C"
+
+    initial_model:
+      preference:
+        - base.en
+        - small.en
+
+    device:
+      initial: "CPU"
+
+    rule:
+      - "ASR is a QA tool, not the subtitle source of truth."
+      - "Benchmark model accuracy versus speed before lock."
+
+    network_required: false
+
+
+RENDERER:
+
+  primary:
+
+    provider_id: "ffmpeg"
+
+    engine: "FFmpeg"
+
+    local: true
+
+    executables:
+      ffmpeg: "ffmpeg"
+      ffprobe: "ffprobe"
+
+    video_encoder:
+
+      primary:
+        id: "h264_qsv"
+        hardware: "Intel Arc A380"
+
+      fallback:
+        id: "libx264"
+        hardware: "CPU"
+
+    required_filters:
+      - loudnorm
+      - subtitles
+      - scale
+      - crop
+      - overlay
+      - drawtext
+
+    startup:
+      benchmark_required: true
+
+    rule:
+      - "Encoder choice is based on actual local benchmark, not theoretical hardware capability."
+
+
+IMAGE_PROCESSING:
+
+  primary:
+
+    provider_id: "sharp"
+
+    engine: "Sharp"
+
+    local: true
+
+    use_for:
+      - resize
+      - crop
+      - composite
+      - thumbnail_generation
+      - metadata
+      - format_conversion
+
+  vector:
+
+    provider_id: "svg_renderer"
+
+    use_for:
+      - diagrams
+      - icons
+      - motion_graphic_assets
+
+
+ASSET_PROVIDERS:
+
+  pexels:
+
+    provider_id: "pexels"
+
+    enabled: true
+
+    priority: 1
+
+    authentication:
+      required: true
+      secret_name: "PEXELS_API_KEY"
+
+    capabilities:
+      - photo_search
+      - video_search
+      - download
+
+    cache:
+      enabled: true
+
+    governed_by:
+      - asset-policy.yaml
+      - security-policy.yaml
+
+  pixabay:
+
+    provider_id: "pixabay"
+
+    enabled: true
+
+    priority: 2
+
+    authentication:
+      required: true
+      secret_name: "PIXABAY_API_KEY"
+
+    capabilities:
+      - photo_search
+      - video_search
+      - illustration_search
+      - music_search
+      - sound_effect_search
+
+    cache:
+      minimum_hours: 24
+
+  unsplash:
+
+    provider_id: "unsplash"
+
+    enabled: false
+
+    priority: 3
+
+    enable_later: true
+
+    reason:
+      - "Pexels and Pixabay cover MVP requirements."
+      - "Unsplash API has additional hotlinking, attribution and download-tracking requirements."
+
+    authentication:
+      required: true
+      secret_name: "UNSPLASH_ACCESS_KEY"
+
+  wikimedia_commons:
+
+    provider_id: "wikimedia_commons"
+
+    enabled: true
+
+    priority: 4
+
+    authentication:
+      required: false
+
+    capabilities:
+      - historical_image_search
+      - diagram_search
+      - public_domain_search
+
+    rule:
+      - "Every individual file license must pass asset-policy validation."
+
+
+WEB_RESEARCH:
+
+  fetcher:
+
+    provider_id: "trusted_http_fetcher"
+
+    enabled: true
+
+    role:
+      - fetch_known_source_pages
+      - fetch_official_documentation
+      - fetch_RSS_entries
+
+    restrictions:
+      governed_by:
+        - security-policy.yaml
+        - research-policy.yaml
+
+  generic_search:
+
+    provider_id: "browser_assisted_search"
+
+    enabled_in_MVP: false
+
+    reason:
+      - "Avoid depending on unofficial scraping or paid search APIs."
+
+    future_options:
+      - approved_search_API
+      - controlled_browser_workflow
+
+    fallback:
+      - curated_sources
+      - YouTube_Data_API
+      - Google_Trends_manual_or_approved_access
+      - RSS_and_official_feeds
+
+  curated_feeds:
+
+    enabled: true
+
+    examples:
+      - official_company_RSS_or_release_feeds
+      - reputable_technology_RSS
+      - security_advisory_feeds
+
+    rule:
+      - "Feeds discover topics but do not bypass claim-level verification."
+
+
+GOOGLE_TRENDS:
+
+  provider_id: "google_trends"
+
+  role:
+    - trend_signal
+    - geographic_interest
+    - rising_topic_signal
+
+  official_API:
+
+    status: "limited_alpha"
+
+    enabled: false
+
+    reason:
+      - "Official Trends API remains limited-access alpha."
+
+    if_access_granted:
+      provider_priority: 1
+
+  MVP:
+
+    mode: "manual_import"
+
+    supported_input:
+      - Google_Trends_CSV
+
+    automation_level: "human_assisted"
+
+    rule:
+      - "Do not rely on unofficial scraping libraries as a foundational production dependency."
+
+  future:
+    browser_assisted_collection:
+      default_enabled: false
+      requires_policy_review: true
+
+  interpretation:
+    governed_by: "research-policy.yaml"
+
+
+YOUTUBE_DATA:
+
+  provider_id: "youtube_data_api"
+
+  enabled: true
+
+  authentication:
+    discovery:
+      method: "API_key"
+
+    owner_actions:
+      method: "OAuth_2.0"
+
+  capabilities:
+    - search_videos
+    - video_metadata
+    - channel_metadata
+    - upload_video
+    - update_metadata
+
+  quota:
+
+    defaults_as_of_verified_date:
+      search_list_calls_per_day_bucket: 100
+      video_insert_calls_per_day_bucket: 100
+      other_endpoints_combined_units_per_day: 10000
+
+    rule:
+      - "Track quota locally."
+      - "Never loop search.list unnecessarily."
+
+  publication:
+
+    enabled_initially: false
+
+    activation_requires:
+      - OAuth_setup
+      - security_tests
+      - human_approval_flow
+      - duplicate_publish_protection
+
+
+YOUTUBE_ANALYTICS:
+
+  provider_id: "youtube_analytics_api"
+
+  enabled: true
+
+  authentication:
+    method: "OAuth_2.0"
+
+  initial_scope:
+    - "yt-analytics.readonly"
+    - "youtube.readonly"
+
+  capabilities:
+    - engaged_views
+    - views
+    - average_view_duration
+    - likes
+    - comments
+    - shares
+    - subscribers_gained
+    - watch_time
+    - geography_when_available
+
+  owner_only: true
+
+  strategy:
+    initial:
+      query_mode: "targeted_Analytics_API"
+
+    future:
+      bulk_reporting_API: "optional"
+
+  rule:
+    - "Use API metrics only when the API officially exposes them."
+    - "Studio-only metrics require import or separate supported workflow."
+
+
+FACEBOOK:
+
+  analytics:
+
+    provider_id: "meta_analytics"
+
+    MVP:
+      mode: "manual_export_import"
+
+    enabled_API: false
+
+    reason:
+      - "Start without creating dependency on Meta permission review or unstable account-specific access."
+
+    future:
+      Graph_API_adapter: true
+
+  publishing:
+
+    provider_id: "meta_publish"
+
+    enabled: false
+
+    future: true
+
+    activation_requires:
+      - supported_page_API_permissions
+      - security_review
+      - human_approval_flow
+
+
+STORAGE:
+
+  primary:
+
+    provider_id: "sqlite"
+
+    engine: "SQLite"
+
+    local: true
+
+    database_path: "../data/oddly-technical.db"
+
+    use_for:
+      - projects
+      - topics
+      - content_history
+      - analytics_snapshots
+      - asset_records
+      - source_records
+      - claims
+      - approvals
+      - audit_log_metadata
+
+    configuration:
+      WAL_mode: true
+      foreign_keys: true
+
+    backup:
+      enabled: true
+
+  files:
+
+    provider_id: "local_filesystem"
+
+    use_for:
+      - videos
+      - audio
+      - source_snapshots
+      - assets
+      - project_manifests
+
+    governed_by: "security-policy.yaml"
+
+
+ORCHESTRATION:
+
+  architecture:
+    type: "explicit_state_machine"
+
+  rule:
+    - "Do not give the LLM ownership of the workflow loop."
+    - "Trusted TypeScript code controls state transitions."
+
+  planned_stages:
+
+    shorts:
+      - topic_discovery
+      - topic_scoring
+      - research
+      - claim_verification
+      - script
+      - script_fact_check
+      - scene_plan
+      - asset_plan
+      - asset_acquisition
+      - TTS
+      - audio_QA
+      - render_preview
+      - human_review
+      - final_render
+      - technical_QA
+      - upload_private
+      - human_publish_approval
+      - analytics_collection
+
+    long_form:
+      - topic_selection
+      - research
+      - outline
+      - script
+      - claim_verification
+      - scene_plan
+      - asset_acquisition
+      - TTS
+      - render
+      - QA
+      - thumbnail_variants
+      - human_review
+      - upload_private
+
+
+PROVIDER_HEALTH:
+
+  startup_check:
+    required: true
+
+  check:
+    - LLM
+    - TTS
+    - ASR
+    - FFmpeg
+    - SQLite
+    - configured_asset_providers
+
+  output:
+    path: "../data/provider-health.json"
+
+  statuses:
+    - healthy
+    - degraded
+    - unavailable
+
+  rule:
+    - "Unavailable optional provider must not kill the entire harness."
+    - "Unavailable required provider blocks only workflows that depend on it."
+
+
+FALLBACK_POLICY:
+
+  LLM:
+    order:
+      - llamacpp_sycl
+      - ollama_local
+      - llamacpp_cpu
+
+  asset_photo:
+    order:
+      - pexels
+      - pixabay
+      - wikimedia_commons
+      - original_graphic
+
+  asset_video:
+    order:
+      - pexels
+      - pixabay
+      - original_motion_graphic
+
+  TTS:
+    order:
+      - kokoro_local
+      - approved_local_fallback
+
+  renderer:
+    order:
+      - h264_qsv
+      - libx264
+
+  research:
+    rule:
+      - "Never replace unavailable authoritative research with invented content."
+
+
+VERSION_TRACKING:
+
+  required_per_project:
+    - LLM_provider
+    - LLM_model
+    - LLM_quantization
+    - TTS_provider
+    - TTS_voice
+    - renderer_version
+    - asset_provider_versions_or_API_date
+    - analytics_provider
+    - configuration_versions
+
+core_rule:
+  - "Local first."
+  - "Free first."
+  - "Replaceable always."
+  - "No provider becomes a single point of architectural lock-in."
