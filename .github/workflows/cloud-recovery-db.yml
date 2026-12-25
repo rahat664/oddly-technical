@@ -1,0 +1,52 @@
+name: Isolated database recovery
+on:
+  workflow_dispatch:
+  push:
+    branches: [cloud-ai-gateway]
+    paths: ['.github/workflows/cloud-recovery-db.yml','db/cloud/**']
+permissions:
+  contents: read
+jobs:
+  recovery:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: fixture-only
+        ports: ['5432:5432']
+        options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      PGHOST: localhost
+      PGUSER: postgres
+      PGPASSWORD: fixture-only
+      PGDATABASE: postgres
+    steps:
+      - uses: actions/checkout@v4
+      - name: Apply isolated schema and exercise recovery
+        shell: bash
+        run: |
+          set -euo pipefail
+          psql -X -v ON_ERROR_STOP=1 -c 'create role anon; create role authenticated; create role service_role;'
+          for f in oddly_cloud_foundation oddly_cloud_job_queue oddly_cloud_worker_role oddly_cloud_function_boundary oddly_cloud_video_budget oddly_workflow_checkpoints oddly_checkpoint_recovery; do
+            psql -X -v ON_ERROR_STOP=1 -f "db/cloud/$f.sql"
+          done
+          j=$(psql -XAt -v ON_ERROR_STOP=1 -c "select oddly_cloud.enqueue_job('isolated-recovery')")
+          a=$(psql -XAt -c 'select gen_random_uuid()')
+          b=$(psql -XAt -c 'select gen_random_uuid()')
+          c=$(psql -XAt -c 'select gen_random_uuid()')
+          psql -XAt -v ON_ERROR_STOP=1 -c "set role oddly_worker; select oddly_cloud.claim_job('$a')" > /tmp/claim-a &
+          p1=$!
+          psql -XAt -v ON_ERROR_STOP=1 -c "set role oddly_worker; select oddly_cloud.claim_job('$b')" > /tmp/claim-b &
+          p2=$!
+          wait "$p1"; wait "$p2"
+          test "$(grep -hxc "$j" /tmp/claim-a /tmp/claim-b | awk '{s+=$1} END{print s}')" = 1
+          owner="$a"
+          if grep -qx "$j" /tmp/claim-b; then owner="$b"; fi
+          psql -X -v ON_ERROR_STOP=1 -c "set role oddly_worker; select oddly_cloud.save_checkpoint('$j','$owner','evidence','{}');"
+          psql -X -v ON_ERROR_STOP=1 -c "update oddly_cloud.cloud_execution_locks set expires_at=clock_timestamp()-interval '1 second' where job_id='$j'"
+          test "$(psql -XAtq -v ON_ERROR_STOP=1 -c "set role oddly_worker; select oddly_cloud.claim_job('$c')")" = "$j"
+          test "$(psql -XAtq -v ON_ERROR_STOP=1 -c "set role oddly_worker; select jsonb_array_length(oddly_cloud.read_checkpoints('$j','$c'))")" = 1
+          test -z "$(psql -XAtq -v ON_ERROR_STOP=1 -c "set role oddly_worker; select oddly_cloud.read_checkpoints('$j','$owner')")"
+          echo 'Concurrent claim and expired lease recovery passed'
