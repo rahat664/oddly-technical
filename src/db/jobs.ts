@@ -10,7 +10,9 @@ import {
     type JobStatus,
 } from "../core/job.js";
 
-import {assertJobTransition} from "../core/job-state.js";
+import {
+    assertJobTransition,
+} from "../core/job-state.js";
 
 export function createJob(
     db: Database.Database,
@@ -22,50 +24,50 @@ export function createJob(
     const jobId = randomUUID();
 
     const insertJob = db.prepare(`
-    INSERT INTO jobs (
-      id,
-      brand_id,
-      content_type,
-      topic,
-      status,
-      current_stage
-    )
-    VALUES (
-      @id,
-      @brandId,
-      @contentType,
-      @topic,
-      'created',
-      NULL
-    )
-  `);
+        INSERT INTO jobs (
+            id,
+            brand_id,
+            content_type,
+            topic,
+            status,
+            current_stage
+        )
+        VALUES (
+                   @id,
+                   @brandId,
+                   @contentType,
+                   @topic,
+                   'created',
+                   NULL
+               )
+    `);
 
     const insertEvent = db.prepare(`
-    INSERT INTO events (
-      job_id,
-      type,
-      payload_json
-    )
-    VALUES (
-      @jobId,
-      'job_created',
-      @payloadJson
-    )
-  `);
+        INSERT INTO events (
+            job_id,
+            type,
+            payload_json
+        )
+        VALUES (
+                   @jobId,
+                   'job_created',
+                   @payloadJson
+               )
+    `);
 
     const getJob = db.prepare(`
-    SELECT
-      id,
-      brand_id,
-      content_type,
-      topic,
-      status,
-      current_stage,
-      created_at,
-      updated_at
-    FROM jobs
-    WHERE id = ?
-  `);
+        SELECT
+            id,
+            brand_id,
+            content_type,
+            topic,
+            status,
+            current_stage,
+            created_at,
+            updated_at
+        FROM jobs
+        WHERE id = ?
+    `);
 
     const transaction = db.transaction(
         (): JobRecord => {
@@ -79,8 +81,7 @@ export function createJob(
             insertEvent.run({
                 jobId,
                 payloadJson: JSON.stringify({
-                    contentType:
-                    validated.contentType,
+                    contentType: validated.contentType,
                     topic: validated.topic,
                 }),
             });
@@ -108,24 +109,41 @@ export function getJobById(
 ): JobRecord | undefined {
     return db
         .prepare(`
-      SELECT
-        id,
-        brand_id,
-        content_type,
-        topic,
-        status,
-        current_stage,
-        created_at,
-        updated_at
-      FROM jobs
-      WHERE id = ?
-    `)
+            SELECT
+                id,
+                brand_id,
+                content_type,
+                topic,
+                status,
+                current_stage,
+                created_at,
+                updated_at
+            FROM jobs
+            WHERE id = ?
+        `)
         .get(jobId) as JobRecord | undefined;
 }
 
+/**
+ * Direct job transitions are intentionally restricted.
+ *
+ * Pipeline-owned statuses such as:
+ * - running
+ * - waiting_approval
+ * - completed
+ *
+ * must only be changed by the pipeline engine.
+ *
+ * This function currently exists only for explicit cancellation.
+ */
 export interface TransitionJobInput {
     jobId: string;
     targetStatus: JobStatus;
+
+    /**
+     * Kept temporarily for backwards compatibility with older callers.
+     * Pipeline stages must never be mutated through transitionJob().
+     */
     currentStage?: string | null;
 }
 
@@ -138,12 +156,25 @@ export function transitionJob(
             input.targetStatus,
         );
 
+    if (input.currentStage !== undefined) {
+        throw new Error(
+            "Direct currentStage mutation is not allowed. Pipeline stages are managed by the pipeline engine.",
+        );
+    }
+
+    if (targetStatus !== "cancelled") {
+        throw new Error(
+            `Direct transition to '${targetStatus}' is not allowed. Only cancellation may use transitionJob().`,
+        );
+    }
+
     const transaction = db.transaction(
         (): JobRecord => {
-            const currentJob = getJobById(
-                db,
-                input.jobId,
-            );
+            const currentJob =
+                getJobById(
+                    db,
+                    input.jobId,
+                );
 
             if (!currentJob) {
                 throw new Error(
@@ -156,27 +187,65 @@ export function transitionJob(
                 targetStatus,
             );
 
-            const nextStage =
-                input.currentStage === undefined
-                    ? currentJob.current_stage
-                    : input.currentStage;
+            const activeStageRows =
+                db.prepare(`
+                    SELECT
+                        id,
+                        stage
+                    FROM stage_runs
+                    WHERE job_id = ?
+                      AND status = 'running'
+                `).all(
+                    input.jobId,
+                ) as Array<{
+                    id: string;
+                    stage: string;
+                }>;
 
-            const updateResult = db
-                .prepare(`
-          UPDATE jobs
-          SET
-            status = @targetStatus,
-            current_stage = @currentStage,
-            updated_at = CURRENT_TIMESTAMP
-          WHERE id = @jobId
-            AND status = @currentStatus
-        `)
-                .run({
-                    jobId: input.jobId,
+            const blockedStages =
+                db.prepare(`
+                    UPDATE stage_runs
+                    SET
+                        status = 'blocked',
+                        error = CASE
+                            WHEN error IS NULL
+                            THEN 'Job cancelled'
+                            ELSE error
+                        END,
+                        finished_at = COALESCE(
+                            finished_at,
+                            CURRENT_TIMESTAMP
+                        )
+                    WHERE job_id = ?
+                      AND status = 'running'
+                `).run(
+                    input.jobId,
+                );
+
+            if (
+                blockedStages.changes !==
+                activeStageRows.length
+            ) {
+                throw new Error(
+                    "Failed to terminate all active stage runs during cancellation",
+                );
+            }
+
+            const updateResult =
+                db.prepare(`
+                    UPDATE jobs
+                    SET
+                        status = @targetStatus,
+                        current_stage = NULL,
+                        updated_at = CURRENT_TIMESTAMP
+                    WHERE id = @jobId
+                      AND status = @currentStatus
+                `).run({
+                    jobId:
+                    input.jobId,
                     currentStatus:
                     currentJob.status,
                     targetStatus,
-                    currentStage: nextStage,
                 });
 
             if (updateResult.changes !== 1) {
@@ -186,24 +255,40 @@ export function transitionJob(
             }
 
             db.prepare(`
-        INSERT INTO events (
-          job_id,
-          type,
-          payload_json
-        )
-        VALUES (
-          @jobId,
-          'job_status_changed',
-          @payloadJson
-        )
-      `).run({
-                jobId: input.jobId,
+                INSERT INTO events (
+                    job_id,
+                    type,
+                    payload_json
+                )
+                VALUES (
+                    @jobId,
+                    'job_status_changed',
+                    @payloadJson
+                )
+            `).run({
+                jobId:
+                input.jobId,
 
-                payloadJson: JSON.stringify({
-                    from: currentJob.status,
-                    to: targetStatus,
-                    currentStage: nextStage,
-                }),
+                payloadJson:
+                    JSON.stringify({
+                        from:
+                        currentJob.status,
+                        to:
+                        targetStatus,
+                        previousStage:
+                        currentJob.current_stage,
+                        terminatedStageRuns:
+                            activeStageRows.map(
+                                (row) => ({
+                                    id:
+                                    row.id,
+                                    stage:
+                                    row.stage,
+                                }),
+                            ),
+                        source:
+                            "direct_cancellation",
+                    }),
             });
 
             const updatedJob =

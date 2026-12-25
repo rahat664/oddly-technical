@@ -1,0 +1,142 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import crypto from "node:crypto";
+import fs from "node:fs";
+import path from "node:path";
+import Database from "better-sqlite3";
+import { initializeSchema } from "../db/schema.js";
+import { initializeOperatorAuthSchema } from "../operator/api/auth.js";
+import { createJob } from "../db/jobs.js";
+import { initializePublishingSchema } from "../db/publishing-schema.js";
+import { attestYoutubeStudioDisclosure, auditPublishingAccountCheck, beginDelivery, claimDeliveryRecovery, classifyYoutubePrivateMedia, createPublishingDelivery, createPublishingMetadataRevision, disconnectPublishingAccount, getPublicReleaseReadiness, getPublishingDeliveryReadiness, listPublishingDeliveries, listPublishingMetadata, publicPublicationEnabled, readUploadCheckpoint, recordRemoteVideoId, requestPublicReleaseAuthorization, reviewPublishingMetadata, saveConnectedAccount, storeUploadSession, transitionPublishingDelivery } from "../core/publishing.js";
+import { startFacebookReauthorization, startPublishingOAuth } from "../core/publishing-oauth.js";
+import {suggestPublishingMetadata} from "../core/publishing-metadata-suggestion.js";
+import { inspectAmbiguousFacebookReel, verifyYoutubePrivateMediaCompletion } from "../core/run-publishing-delivery.js";
+
+test("publishing enforces final human approval, artifact integrity, claim lineage, independent staging and public-off policy", async()=>{
+ const prior=process.env.PUBLISHING_TOKEN_ENCRYPTION_KEY;process.env.PUBLISHING_TOKEN_ENCRYPTION_KEY=crypto.randomBytes(32).toString("base64");
+ const db=new Database(":memory:");db.pragma("foreign_keys=ON");initializeSchema(db);initializeOperatorAuthSchema(db);const accountUser={id:"operator-publish-test",username:"publish-test",role:"admin" as const};db.prepare("INSERT INTO operator_users(id,username,role,password_salt,password_hash) VALUES(?,?,'admin',?,?)").run(accountUser.id,accountUser.username,Buffer.alloc(16),Buffer.alloc(64));initializePublishingSchema(db);
+ const job=createJob(db,{brandId:"oddly-technical",contentType:"short",topic:"Publishing fixture"});db.prepare("UPDATE jobs SET status='completed',current_stage=NULL WHERE id=?").run(job.id);
+ const run=(id:string,stage:string,output:unknown)=>db.prepare("INSERT INTO stage_runs(id,job_id,stage,status,attempt,started_at,finished_at,output_json) VALUES(?,?,?,'completed',1,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP,?)").run(id,job.id,stage,JSON.stringify(output));
+ const finalRun="publish-final-run",renderRun="publish-render-run",qaRun="publish-qa-run",scriptRun="publish-script-run",validationRun="publish-validation-run";
+ run(finalRun,"final_approval",{});run(renderRun,"render",{video:{artifactId:"publish-video"}});run(qaRun,"render_qa",{verdict:"pass",bindings:{renderStageRunId:renderRun},checks:{audio:{passed:true},caption:{passed:true}}});run(scriptRun,"script_generation",{content:{language:"en",fullNarration:"A source-bound narration."},citations:[{claimId:"11111111-1111-4111-8111-111111111111",sourceUrl:"https://example.test/source"}]});run(validationRun,"research_validation",{scriptEvidence:{claims:[{claimId:"11111111-1111-4111-8111-111111111111",verificationStatus:"verified"}]}});
+ db.prepare("INSERT INTO approvals(id,job_id,stage_run_id,stage,status,note) VALUES('publish-approval',?,?,'final_approval','approved','')").run(job.id,finalRun);db.prepare("INSERT INTO operator_approval_attributions(approval_id,operator_id,decided_at) VALUES('publish-approval',?,CURRENT_TIMESTAMP)").run(accountUser.id);
+ const bytes=Buffer.from("disposable video artifact");const digest=crypto.createHash("sha256").update(bytes).digest("hex");const rel=`data/artifacts/${job.id}/render/publishing-test/final.mp4`;const abs=path.resolve(process.cwd(),rel);fs.mkdirSync(path.dirname(abs),{recursive:true});fs.writeFileSync(abs,bytes);db.prepare("INSERT INTO artifacts(id,job_id,stage,kind,path,sha256) VALUES('publish-video',?,'render','render_video',?,?)").run(job.id,rel,digest);
+ const actor={id:accountUser.id,username:accountUser.username,role:"admin" as const};
+ try{
+  const suggestion=suggestPublishingMetadata(db,job.id,"publish-video","youtube");assert.equal(suggestion.reviewStatus,"DRAFT_REQUIRES_HUMAN_REVIEW");assert.equal(suggestion.audience.madeForKids,null);assert.equal(suggestion.audience.syntheticMediaDecision,"review_required");assert.deepEqual(suggestion.claimIds,["11111111-1111-4111-8111-111111111111"]);assert.match(suggestion.description,/A source-bound narration/u);assert.match(suggestion.sourceAttribution,/https:\/\/example\.test\/source/u);
+  const account=saveConnectedAccount(db,{platform:"youtube",remoteAccountId:"channel-test",displayName:"Test channel",tasks:[],scopes:["https://www.googleapis.com/auth/youtube.upload"],token:{accessToken:"test-only-token"},tokenExpiresAt:null},actor);
+  auditPublishingAccountCheck(db,account.id,actor,{ok:true});assert.deepEqual(getPublishingDeliveryReadiness(db,job.id).find(x=>x.platform==="youtube")?.controlledFirstStageReasons,["approved_platform_metadata_required"]);
+  const undecidedMetadata=createPublishingMetadataRevision(db,{jobId:job.id,sourceArtifactId:"publish-video",platform:"youtube",metadata:{title:"Undecided audience",description:"A sourced explanation.",tags:[],language:"en",categoryId:null,audience:{madeForKids:null,syntheticMediaDecision:"not_applicable"},sourceAttribution:"Validated research sources",claimIds:["11111111-1111-4111-8111-111111111111"],thumbnailArtifactId:null}},actor);
+  assert.throws(()=>reviewPublishingMetadata(db,undecidedMetadata,true,actor,job.id),/publishing_audience_decision_required/);
+  const metadata=createPublishingMetadataRevision(db,{jobId:job.id,sourceArtifactId:"publish-video",platform:"youtube",metadata:{title:"Approved topic",description:"A sourced explanation.",tags:["science"],language:"en",categoryId:"28",audience:{madeForKids:false,syntheticMediaDecision:"disclose"},sourceAttribution:"Validated research sources",claimIds:["11111111-1111-4111-8111-111111111111"],thumbnailArtifactId:null}},actor);
+  assert.throws(()=>createPublishingDelivery(db,{jobId:job.id,sourceArtifactId:"publish-video",platform:"youtube",accountId:account.id,metadataRevisionId:metadata},actor),/metadata_revision_not_approved/);
+  reviewPublishingMetadata(db,metadata,true,actor);
+  const persistedMetadata=listPublishingMetadata(db,job.id).find(item=>item.id===metadata);
+  assert.equal(persistedMetadata?.syntheticMediaDecision,"disclose");
+  assert.equal(persistedMetadata?.audience.madeForKids,false);
+  // Simulate an invalid legacy/corrupted reviewed row in this disposable DB;
+  // production metadata remains immutable and normal review blocks this state.
+  db.exec("DROP TRIGGER publishing_metadata_no_update");
+  db.prepare("UPDATE publishing_metadata_revisions SET synthetic_media_decision='review_required' WHERE id=?").run(metadata);
+  assert.throws(()=>createPublishingDelivery(db,{jobId:job.id,sourceArtifactId:"publish-video",platform:"youtube",accountId:account.id,metadataRevisionId:metadata},actor),/publishing_synthetic_media_decision_required/);
+  db.prepare("UPDATE publishing_metadata_revisions SET synthetic_media_decision='disclose' WHERE id=?").run(metadata);
+  db.prepare("UPDATE publishing_metadata_revisions SET audience_json=? WHERE id=?").run(JSON.stringify({madeForKids:null}),metadata);
+  assert.throws(()=>createPublishingDelivery(db,{jobId:job.id,sourceArtifactId:"publish-video",platform:"youtube",accountId:account.id,metadataRevisionId:metadata},actor),/publishing_audience_decision_required/);
+  db.prepare("UPDATE publishing_metadata_revisions SET audience_json=? WHERE id=?").run(JSON.stringify({madeForKids:false}),metadata);
+  assert.equal((db.prepare("SELECT count(*) n FROM publishing_deliveries WHERE job_id=?").get(job.id) as any).n,0);
+  const readiness=getPublishingDeliveryReadiness(db,job.id).find(x=>x.platform==="youtube");assert.equal(readiness?.controlledFirstStageReady,true);assert.equal(readiness?.unattendedRecoveryReady,false);
+  const delivery=createPublishingDelivery(db,{jobId:job.id,sourceArtifactId:"publish-video",platform:"youtube",accountId:account.id,metadataRevisionId:metadata},actor);
+  assert.equal(delivery.visibility,"private");assert.equal(delivery.sourceSha256,digest);
+  assert.equal(createPublishingDelivery(db,{jobId:job.id,sourceArtifactId:"publish-video",platform:"youtube",accountId:account.id,metadataRevisionId:metadata},actor).id,delivery.id);
+  assert.equal(publicPublicationEnabled(db,"youtube",account.id),false);
+  beginDelivery(db,delivery.id,job.id);storeUploadSession(db,delivery.id,"https://www.googleapis.com/upload/session/test","youtube");recordRemoteVideoId(db,delivery.id,"remote-test",actor);
+  const recoveryLease=claimDeliveryRecovery(db,delivery.id,job.id,"youtube",true,actor);assert.equal(readUploadCheckpoint(db,delivery.id)?.recoveryOwner,recoveryLease);
+  assert.throws(()=>claimDeliveryRecovery(db,delivery.id,job.id,"youtube",true,actor),/recovery_already_claimed/);
+  transitionPublishingDelivery(db,delivery.id,{status:"ambiguous",errorCode:"test_interruption"},actor);
+  const checkpointBeforeAttestation=readUploadCheckpoint(db,delivery.id);
+  const attestationInput={deliveryId:delivery.id,jobId:job.id,videoId:"remote-test",channelId:"channel-test",aiUseConfirmed:true,evidenceReference:"studio-screenshot:remote-test-review"};
+  const attested=attestYoutubeStudioDisclosure(db,attestationInput,actor);assert.equal(attested.apiDisclosureState,"field_unobservable");assert.equal(attested.reconciliationEligible,false);assert.equal(attested.deliveryStatus,"ambiguous");assert.equal(attested.alreadyRecorded,false);
+  assert.equal(attestYoutubeStudioDisclosure(db,attestationInput,actor).alreadyRecorded,true);
+  assert.throws(()=>attestYoutubeStudioDisclosure(db,{...attestationInput,videoId:"other-video"},actor),/video_mismatch/);
+  assert.throws(()=>attestYoutubeStudioDisclosure(db,{...attestationInput,channelId:"other-channel"},actor),/channel_mismatch/);
+  assert.throws(()=>attestYoutubeStudioDisclosure(db,{...attestationInput,aiUseConfirmed:false},actor),/confirmation_required/);
+  assert.throws(()=>attestYoutubeStudioDisclosure(db,{...attestationInput,evidenceReference:"  "},actor),/evidence_reference_required/);
+  assert.throws(()=>attestYoutubeStudioDisclosure(db,{...attestationInput,evidenceReference:"access_token=not-evidence"},actor),/must_not_contain_credentials/);
+  assert.throws(()=>attestYoutubeStudioDisclosure(db,attestationInput,{...actor,id:"not-an-admin"}),/identity is invalid/);
+  db.prepare("UPDATE publishing_deliveries SET visibility='public' WHERE id=?").run(delivery.id);assert.throws(()=>attestYoutubeStudioDisclosure(db,attestationInput,actor),/private_youtube_required/);db.prepare("UPDATE publishing_deliveries SET visibility='private' WHERE id=?").run(delivery.id);
+  db.prepare("UPDATE publishing_metadata_revisions SET audience_json=? WHERE id=?").run(JSON.stringify({madeForKids:null}),metadata);assert.throws(()=>attestYoutubeStudioDisclosure(db,{...attestationInput,evidenceReference:"unknown-audience-evidence"},actor),/metadata_ineligible/);db.prepare("UPDATE publishing_metadata_revisions SET audience_json=? WHERE id=?").run(JSON.stringify({madeForKids:false}),metadata);
+  db.prepare("UPDATE publishing_deliveries SET verified_remote_json=? WHERE id=?").run(JSON.stringify({status:{containsSyntheticMedia:false}}),delivery.id);assert.throws(()=>attestYoutubeStudioDisclosure(db,{...attestationInput,evidenceReference:"updated-evidence-reference"},actor),/api_mismatch/);db.prepare("UPDATE publishing_deliveries SET verified_remote_json=NULL WHERE id=?").run(delivery.id);
+  db.prepare("UPDATE publishing_deliveries SET status='uploading' WHERE id=?").run(delivery.id);assert.throws(()=>attestYoutubeStudioDisclosure(db,{...attestationInput,evidenceReference:"incomplete-upload-evidence"},actor),/not_ambiguous/);db.prepare("UPDATE publishing_deliveries SET status='ambiguous' WHERE id=?").run(delivery.id);
+  assert.equal((db.prepare("SELECT status,remote_video_id FROM publishing_deliveries WHERE id=?").get(delivery.id) as any).status,"ambiguous");assert.deepEqual(readUploadCheckpoint(db,delivery.id),checkpointBeforeAttestation);
+  const studioEvent=db.prepare("SELECT actor_operator_id,payload_json FROM publishing_audit_events WHERE id=?").get(attested.eventId) as any;assert.equal(studioEvent.actor_operator_id,actor.id);assert.equal(JSON.parse(studioEvent.payload_json).apiDisclosureState,"field_unobservable");
+  assert.throws(()=>db.prepare("UPDATE publishing_audit_events SET payload_json='{}' WHERE id=?").run(attested.eventId),/publishing_audit_immutable/);
+  const completion=await verifyYoutubePrivateMediaCompletion(db,delivery.id,actor,job.id,async input=>{assert.equal(input.remoteVideoId,"remote-test");assert.equal(input.expectedChannelId,"channel-test");return {httpStatus:200,responseItemCount:1,returnedVideoId:"remote-test",returnedChannelId:"channel-test",identity:"verified",privacy:"verified",selfDeclaredMadeForKids:"verified",madeForKids:"verified",uploadStatus:"processed",processingStatus:"succeeded",apiDisclosure:"missing",completionVerified:true};});
+  assert.equal(completion.completionCode,"PRIVATE_MEDIA_COMPLETION_VERIFIED");assert.equal(completion.apiDisclosureLabel,"STUDIO_ATTESTED_API_UNOBSERVABLE");assert.equal(completion.deliveryStatusUnchanged,"ambiguous");assert.equal(completion.publicationBlocked,true);
+  const classification=classifyYoutubePrivateMedia(db,delivery.id,job.id,actor);assert.equal(classification.classification,"PRIVATE_MEDIA_COMPLETE_DISCLOSURE_UNOBSERVABLE");assert.equal(classification.publishable,false);assert.equal(classification.deliveryStatusUnchanged,"ambiguous");assert.equal(classifyYoutubePrivateMedia(db,delivery.id,job.id,actor).alreadyRecorded,true);
+  assert.equal((db.prepare("SELECT status,remote_video_id FROM publishing_deliveries WHERE id=?").get(delivery.id) as any).status,"ambiguous");assert.deepEqual(readUploadCheckpoint(db,delivery.id),checkpointBeforeAttestation);
+  assert.equal((db.prepare("SELECT synthetic_media_decision FROM publishing_metadata_revisions WHERE id=?").get(metadata) as any).synthetic_media_decision,"disclose");
+  const listed=listPublishingDeliveries(db,job.id).find(x=>x.id===delivery.id);assert.equal(listed?.studioDisclosureAttestation?.videoId,"remote-test");assert.equal(listed?.studioDisclosureAttestation?.apiDisclosureState,"field_unobservable");
+  assert.equal(listed?.mediaCompletionEvidence?.completionVerified,true);assert.equal(listed?.mediaCompletionEvidence?.studioAttestation,"attested");assert.equal(listed?.mediaCompletionEvidence?.publicationBlocked,true);
+  assert.equal(listed?.privateReconciliationClassification?.publishable,false);assert.equal(listed?.privateReconciliationClassification?.apiDisclosure,"missing");
+  assert.equal(readUploadCheckpoint(db,delivery.id)?.recoveryOwner,null);
+   claimDeliveryRecovery(db,delivery.id,job.id,"youtube",true,actor);
+   assert.throws(()=>transitionPublishingDelivery(db,delivery.id,{status:"staged",remoteVideoId:"remote-test"},actor),/youtube_private_classification_not_publishable/);
+   assert.throws(()=>requestPublicReleaseAuthorization(db,{jobId:job.id,deliveryId:delivery.id,remoteVideoId:"remote-test",destinationId:"channel-test",visibility:"PUBLIC"},actor),/publishing_release_technical_gate_blocked/);
+  db.prepare("UPDATE publishing_deliveries SET status='prepared',remote_video_id=NULL WHERE id=?").run(delivery.id);beginDelivery(db,delivery.id,job.id);
+  assert.equal(claimDeliveryRecovery(db,delivery.id,job.id,"youtube",true,actor),null);
+  assert.equal((db.prepare("SELECT status,error_code FROM publishing_deliveries WHERE id=?").get(delivery.id) as any).error_code,"provider_start_outcome_unresolved");
+  assert.equal((db.prepare("SELECT count(*) n FROM publishing_audit_events WHERE delivery_id=? AND event_type='publishing_delivery_recovery_blocked'").get(delivery.id) as any).n,1);
+  const fbAccount=saveConnectedAccount(db,{platform:"facebook",remoteAccountId:"1338172732710292",displayName:"Oddly Technical Page",tasks:["CREATE_CONTENT"],scopes:["pages_manage_posts"],token:{accessToken:"test-page-token"},tokenExpiresAt:null},actor);
+  const fbMetadata=createPublishingMetadataRevision(db,{jobId:job.id,sourceArtifactId:"publish-video",platform:"facebook",metadata:{title:"QR Reel",description:"A sourced explanation.",tags:[],language:"en",categoryId:null,audience:{madeForKids:false,syntheticMediaDecision:"not_applicable"},sourceAttribution:"Validated source",claimIds:["11111111-1111-4111-8111-111111111111"],thumbnailArtifactId:null}},actor);reviewPublishingMetadata(db,fbMetadata,true,actor);
+  const fbDelivery=createPublishingDelivery(db,{jobId:job.id,sourceArtifactId:"publish-video",platform:"facebook",accountId:fbAccount.id,metadataRevisionId:fbMetadata},actor);beginDelivery(db,fbDelivery.id,job.id);storeUploadSession(db,fbDelivery.id,"https://rupload.facebook.com/test-session","facebook");recordRemoteVideoId(db,fbDelivery.id,"3609210715913895",actor);transitionPublishingDelivery(db,fbDelivery.id,{status:"ambiguous",errorCode:"provider_outcome_uncertain",errorMessage:"facebook_draft_visibility_not_verified"},actor);const fbCheckpoint=readUploadCheckpoint(db,fbDelivery.id);
+  const fbEvidence=await inspectAmbiguousFacebookReel(db,fbDelivery.id,actor,job.id,async request=>{assert.equal(request.remoteVideoId,"3609210715913895");assert.equal(request.pageToken,"test-page-token");return{httpStatus:200,responseState:"success",requestedVideoId:request.remoteVideoId,returnedVideoId:request.remoteVideoId,identity:"verified",videoStatus:{state:"value",value:"ready"},uploadingPhase:{state:"value",value:"complete"},processingPhase:{state:"value",value:"complete"},publishingPhase:{state:"value",value:"complete"},publishStatus:{state:"value",value:"draft"}};});
+  assert.equal(fbEvidence.publishStatus.value,"draft");assert.equal(fbEvidence.deliveryStatusUnchanged,"ambiguous");assert.equal((db.prepare("SELECT status,remote_video_id FROM publishing_deliveries WHERE id=?").get(fbDelivery.id) as any).status,"ambiguous");assert.deepEqual(readUploadCheckpoint(db,fbDelivery.id),fbCheckpoint);assert.equal(listPublishingDeliveries(db,job.id).find(x=>x.id===fbDelivery.id)?.facebookStatusEvidence?.publishStatus.value,"draft");assert.equal((db.prepare("SELECT actor_operator_id FROM publishing_audit_events WHERE delivery_id=? AND event_type='facebook_reel_status_checked'").get(fbDelivery.id) as any).actor_operator_id,actor.id);
+   transitionPublishingDelivery(db,fbDelivery.id,{status:"staged",verifiedRemote:{id:"3609210715913895",status:{video_status:"ready",uploading_phase:{status:"complete"},processing_phase:{status:"complete"},publishing_phase:{status:"complete",publish_status:"draft"}}}},actor);const stagedFacebook=listPublishingDeliveries(db,job.id).find(x=>x.id===fbDelivery.id);assert.equal(stagedFacebook?.status,"staged");assert.equal(stagedFacebook?.facebookDraftEvidence?.pageId,"1338172732710292");assert.equal(stagedFacebook?.facebookDraftEvidence?.publishStatus,"draft");const releaseGates=getPublicReleaseReadiness(db,job.id);assert.ok(releaseGates.every(g=>g.ready===false&&g.reasons.includes("public_release_executor_not_implemented")&&g.reasons.includes("per_delivery_release_authorization_missing")));assert.ok(releaseGates.find(g=>g.platform==="youtube")?.reasons.includes("youtube_synthetic_media_api_disclosure_unverified"));assert.ok(releaseGates.find(g=>g.platform==="facebook")?.reasons.includes("facebook_existing_draft_public_transition_unsupported"));assert.equal(releaseGates.every(g=>!g.authorizationRequestable),true);assert.throws(()=>requestPublicReleaseAuthorization(db,{jobId:job.id,deliveryId:fbDelivery.id,remoteVideoId:"3609210715913895",destinationId:"1338172732710292",visibility:"PUBLIC"},actor),/facebook_existing_draft_public_transition_unsupported/);assert.equal((db.prepare("SELECT count(*) n FROM publishing_audit_events WHERE event_type LIKE 'publishing_release_intent_%'").get() as any).n,0);
+  assert.throws(()=>transitionPublishingDelivery(db,delivery.id,{status:"published",remoteVideoId:"fake"},actor),/youtube_private_classification_not_publishable/);
+  fs.writeFileSync(abs,"modified artifact");assert.throws(()=>createPublishingMetadataRevision(db,{jobId:job.id,sourceArtifactId:"publish-video",platform:"facebook",metadata:{title:"t",description:"",tags:[],language:"en",categoryId:null,audience:{madeForKids:null,syntheticMediaDecision:"review_required"},sourceAttribution:"source",claimIds:["11111111-1111-4111-8111-111111111111"],thumbnailArtifactId:null}},actor),/hash_mismatch/);
+ }finally{db.close();fs.rmSync(path.resolve(process.cwd(),"data","artifacts",job.id),{recursive:true,force:true});if(prior===undefined)delete process.env.PUBLISHING_TOKEN_ENCRYPTION_KEY;else process.env.PUBLISHING_TOKEN_ENCRYPTION_KEY=prior;}
+});
+
+test("YouTube disconnect is admin-attributed, blocks unresolved deliveries, and removes only the local token",()=>{
+ const prior=process.env.PUBLISHING_TOKEN_ENCRYPTION_KEY;process.env.PUBLISHING_TOKEN_ENCRYPTION_KEY=crypto.randomBytes(32).toString("base64");
+ const db=new Database(":memory:");db.pragma("foreign_keys=OFF");initializeSchema(db);initializeOperatorAuthSchema(db);initializePublishingSchema(db);
+ const actor={id:"disconnect-admin",username:"disconnect-admin",role:"admin" as const};db.prepare("INSERT INTO operator_users(id,username,role,password_salt,password_hash) VALUES(?,?,'admin',?,?)").run(actor.id,actor.username,Buffer.alloc(16),Buffer.alloc(64));
+ try{
+  const account=saveConnectedAccount(db,{platform:"youtube",remoteAccountId:"channel-rahat",displayName:"Rahat Kabir",tasks:[],scopes:[],token:{accessToken:"test-only-secret"},tokenExpiresAt:null},actor);
+  db.prepare("INSERT INTO publishing_deliveries(id,idempotency_key,job_id,source_artifact_id,source_sha256,platform,account_id,metadata_revision_id,operation_id,status,visibility,created_by_operator_id,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,'private',?,?,?)").run("pending-delivery","pending-key","job-fixture","artifact-fixture","a".repeat(64),"youtube",account.id,"metadata-fixture","operation-fixture","failed",actor.id,"2026-01-01","2026-01-01");
+  assert.throws(()=>disconnectPublishingAccount(db,account.id,actor),/publishing_account_has_unresolved_deliveries:1/);
+  assert.equal((db.prepare("SELECT status FROM publishing_accounts WHERE id=?").get(account.id) as any).status,"connected");
+  assert.throws(()=>disconnectPublishingAccount(db,account.id,{...actor,id:"forged",username:"forged"}),/identity is invalid/);
+  db.prepare("DELETE FROM publishing_deliveries WHERE id=?").run("pending-delivery");
+  disconnectPublishingAccount(db,account.id,actor);
+  const stored=db.prepare("SELECT status,token_ciphertext,token_key_id FROM publishing_accounts WHERE id=?").get(account.id) as any;
+  assert.deepEqual(stored,{status:"revoked",token_ciphertext:"",token_key_id:""});
+  const event=db.prepare("SELECT actor_operator_id,event_type,payload_json FROM publishing_audit_events WHERE account_id=? AND event_type='publishing_account_disconnected'").get(account.id) as any;
+  assert.equal(event.actor_operator_id,actor.id);assert.equal(event.event_type,"publishing_account_disconnected");
+  assert.deepEqual(JSON.parse(event.payload_json),{platform:"youtube",remoteAccountId:"channel-rahat",scope:"local_token_removed",providerRevocationPerformed:false});
+ }finally{db.close();if(prior===undefined)delete process.env.PUBLISHING_TOKEN_ENCRYPTION_KEY;else process.env.PUBLISHING_TOKEN_ENCRYPTION_KEY=prior;}
+});
+
+test("Facebook disconnect blocks unresolved deliveries but retains terminal history and preserves YouTube",()=>{
+ const keys=["PUBLISHING_TOKEN_ENCRYPTION_KEY","META_APP_ID","META_APP_SECRET","META_OAUTH_REDIRECT_URI"] as const,old=new Map(keys.map(key=>[key,process.env[key]]));process.env.PUBLISHING_TOKEN_ENCRYPTION_KEY=crypto.randomBytes(32).toString("base64");process.env.META_APP_ID="fixture-meta-app";process.env.META_APP_SECRET="fixture-meta-secret";process.env.META_OAUTH_REDIRECT_URI="https://localhost:44310/api/publishing/oauth/facebook/callback";
+ const db=new Database(":memory:");initializeSchema(db);initializeOperatorAuthSchema(db);initializePublishingSchema(db);db.pragma("foreign_keys=OFF");
+ const actor={id:"facebook-disconnect-admin",username:"facebook-disconnect-admin",role:"admin" as const};db.prepare("INSERT INTO operator_users(id,username,role,password_salt,password_hash) VALUES(?,?,'admin',?,?)").run(actor.id,actor.username,Buffer.alloc(16),Buffer.alloc(64));
+ try{
+  const job=createJob(db,{brandId:"oddly-technical",contentType:"short",topic:"Facebook disconnect fixture"});
+  const facebook=saveConnectedAccount(db,{platform:"facebook",remoteAccountId:"1338172732710292",displayName:"Oddly Technical",tasks:["CREATE_CONTENT"],scopes:["pages_show_list","pages_read_engagement","pages_manage_posts"],token:{accessToken:"fixture-page-token",userAccessToken:"fixture-user-token"},tokenExpiresAt:null},actor);
+  const youtube=saveConnectedAccount(db,{platform:"youtube",remoteAccountId:"UCgzDYUVyZWW79Hui8lByRvw",displayName:"Oddly Technical",tasks:[],scopes:["youtube.upload"],token:{accessToken:"fixture-youtube-token"},tokenExpiresAt:null},actor);
+  const youtubeBefore=db.prepare("SELECT id,status,token_ciphertext,updated_at FROM publishing_accounts WHERE id=?").get(youtube.id);
+  startFacebookReauthorization(db,facebook.id,job.id,actor);startPublishingOAuth(db,"facebook",actor);
+  const reauthBefore=db.prepare("SELECT state_hash,consumed_at,verifier_ciphertext FROM publishing_oauth_states WHERE platform='facebook' ORDER BY rowid").all() as any[];assert.equal(reauthBefore.length,2);
+  db.prepare("INSERT INTO publishing_deliveries(id,idempotency_key,job_id,source_artifact_id,source_sha256,platform,account_id,metadata_revision_id,operation_id,status,visibility,created_by_operator_id,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,'draft',?,?,?)").run("historical-fb-delivery","historical-fb-key","historical-job","missing-artifact","a".repeat(64),"facebook",facebook.id,"missing-metadata","historical-fb-operation","failed",actor.id,"2026-01-01","2026-01-01");
+  assert.throws(()=>disconnectPublishingAccount(db,facebook.id,actor),/publishing_account_has_unresolved_deliveries:1/u);
+  assert.equal((db.prepare("SELECT status FROM publishing_accounts WHERE id=?").get(facebook.id) as any).status,"connected");assert.deepEqual(db.prepare("SELECT state_hash,consumed_at,verifier_ciphertext FROM publishing_oauth_states WHERE platform='facebook' ORDER BY rowid").all(),reauthBefore);
+  db.prepare("UPDATE publishing_deliveries SET status='published' WHERE id='historical-fb-delivery'").run();disconnectPublishingAccount(db,facebook.id,actor);
+  const fbState=db.prepare("SELECT consumed_at,verifier_ciphertext FROM publishing_oauth_states WHERE state_hash=?").get(reauthBefore[0]!.state_hash) as any;
+  const connectState=db.prepare("SELECT consumed_at,verifier_ciphertext FROM publishing_oauth_states WHERE state_hash=?").get(reauthBefore[1]!.state_hash) as any;
+  assert.ok(fbState.consumed_at);assert.equal(fbState.verifier_ciphertext,null);assert.equal(connectState.consumed_at,null);assert.ok(connectState.verifier_ciphertext);
+  assert.deepEqual(db.prepare("SELECT status,token_ciphertext,token_key_id FROM publishing_accounts WHERE id=?").get(facebook.id),{status:"revoked",token_ciphertext:"",token_key_id:""});assert.deepEqual(db.prepare("SELECT id,status,token_ciphertext,updated_at FROM publishing_accounts WHERE id=?").get(youtube.id),youtubeBefore);
+  assert.equal((db.prepare("SELECT count(*) n FROM publishing_audit_events WHERE account_id=? AND event_type='facebook_reauthorization_invalidated_on_disconnect'").get(facebook.id) as any).n,1);assert.equal((db.prepare("SELECT count(*) n FROM publishing_audit_events WHERE account_id=? AND event_type='publishing_account_disconnected'").get(facebook.id) as any).n,1);
+ }finally{db.close();for(const key of keys){const value=old.get(key);if(value===undefined)delete process.env[key];else process.env[key]=value;}}
+});

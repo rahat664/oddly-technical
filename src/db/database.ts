@@ -6,11 +6,9 @@ import Database from "better-sqlite3";
 import { initializeSchema } from "./schema.js";
 
 export function getDatabasePath(): string {
-    return path.resolve(
-        process.cwd(),
-        "data",
-        "harness.db",
-    );
+    return process.env.HARNESS_DATABASE_PATH
+        ? path.resolve(process.env.HARNESS_DATABASE_PATH)
+        : path.resolve(process.cwd(), "data", "harness.db");
 }
 
 export function openDatabase(): Database.Database {

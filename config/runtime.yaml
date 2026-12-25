@@ -370,6 +370,8 @@ LLM:
       engine: "llama.cpp"
       backend: "SYCL"
 
+      executable_path: "C:/OddlyTechnicalAI/llama-b10516/llama-server.exe"
+
       host: "127.0.0.1"
       port: 8080
 
@@ -388,6 +390,9 @@ LLM:
       size: "4B"
       format: "GGUF"
 
+      alias: "oddly-qwen3-4b"
+      path: "C:/OddlyTechnicalAI/models/Qwen3-4B/Qwen3-4B-Q4_K_M.gguf"
+
     quantization:
 
       first_test:
@@ -397,7 +402,7 @@ LLM:
         - Q5_K_M
 
       production_selection:
-        value: null
+        value: "Q4_K_M"
 
         determined_by:
           - generation_quality

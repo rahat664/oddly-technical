@@ -1,0 +1,16 @@
+version: 1
+audience:
+  description: general tech-curious audience
+style:
+  speakingStyle: concise, curiosity-driven, technically accurate, and understandable to non-experts
+  preferredPhrases: []
+  forbiddenPhrases:
+    - before we get started
+    - welcome back
+format:
+  preferredFormat: short
+  approximateDurationSeconds: 30
+  introPolicy: none
+  ctaPolicy: one_or_none
+claims:
+  forbiddenClaims: []

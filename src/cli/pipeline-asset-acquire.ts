@@ -1,0 +1,6 @@
+import { openDatabase } from "../db/database.js";
+import { runAssetAcquisitionStage } from "../core/run-asset-acquisition-stage.js";
+
+const jobId = process.argv.slice(2).find(value => value !== "--" && !value.startsWith("--"));
+if (!jobId) { console.error("Usage: pnpm run pipeline:asset-acquire -- --id <job-id>"); process.exitCode = 1; }
+else { const db = openDatabase(); try { const result = await runAssetAcquisitionStage(db, jobId); console.log("Asset acquisition pipeline stage\n"); console.log(`Job: ${jobId}`); if (result.status === "completed") { console.log(`Source asset planning stage: ${result.output.bindings.assetPlanningStageRunId}`); console.log(`Source plan SHA-256: ${result.output.bindings.assetPlanningOutputSha256}`); console.log(`Duration: ${result.output.video.durationSeconds.toFixed(3)}s`); console.log(`Scene count: ${result.output.scenes.length}`); console.log(`Manifest artifact: ${result.output.manifest.artifactId}`); console.log(`Manifest path: ${result.output.manifest.path}`); for (const scene of result.output.scenes) console.log(`${scene.sceneId} | ${scene.strategy} | ${scene.status} | scene-spec.json`); console.log(`Current stage: ${result.job?.current_stage ?? "none"}`); } else { console.error(`Asset acquisition failed: ${result.error}`); process.exitCode = 1; } } finally { db.close(); } }

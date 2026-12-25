@@ -36,6 +36,9 @@ async function main(): Promise<void> {
     const sourceId =
         getArg("--source");
 
+    const focus =
+        getArg("--focus");
+
     if (!jobId) {
         console.error(
             "Missing required argument: --id",
@@ -63,6 +66,7 @@ async function main(): Promise<void> {
                 db,
                 jobId,
                 sourceId,
+                focus,
             );
 
         console.log(
@@ -80,6 +84,7 @@ async function main(): Promise<void> {
         console.log(
             `Claims: ${result.claims.length}`,
         );
+        console.log(`Proposed: ${result.counts.proposed}; anchored: ${result.counts.anchored}; repaired: ${result.counts.repaired}; final: ${result.counts.final}`);
 
         result.claims.forEach(
             (
@@ -114,7 +119,7 @@ async function main(): Promise<void> {
         }
 
         console.log(
-            "\nEvidence verification: PASS",
+            "\nEvidence excerpt match: PASS (factual verification: unverified)",
         );
     } catch (error) {
         console.error(

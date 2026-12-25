@@ -4,6 +4,11 @@ dist/
 data/temp/
 data/logs/
 data/backups/
+data/recovery/
+
+# Local runtime databases, media, and verification artifacts
+/data/
+/.scheduler-pilot-*/
 
 *.db
 *.db-shm
@@ -19,3 +24,20 @@ private_credentials/
 *.log
 .DS_Store
 Thumbs.db
+
+# Root-level test and investigation output
+/*-test-output.txt
+/test-output.txt
+/full-test.txt
+/voice-health-run.txt
+/voice-test-*.txt
+/iso.txt
+/latest-candidates.json
+/latest-postiso.json
+/loop.txt
+/one.txt
+/postiso-state.txt
+/prior-claims.json
+/reserve-current.txt
+/tmp-*
+/check-schema.ts

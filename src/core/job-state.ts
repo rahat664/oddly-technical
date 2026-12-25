@@ -25,6 +25,7 @@ export const JOB_TRANSITIONS: Record<
 
     failed: [
         "running",
+        "waiting_approval",
         "cancelled",
     ],
 

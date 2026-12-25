@@ -578,6 +578,17 @@ auditability:
   principle:
     - "A future reviewer should be able to understand why the harness believed a claim was publishable."
 
+extraction_quality:
+  minimum_support_confidence: 90
+  minimum_relevance_confidence: 80
+  max_review_candidates: 18
+
+verification_runtime:
+  max_total_llm_calls: 32
+  max_grouping_calls: 12
+  max_contradiction_calls: 12
+  stale_run_seconds: 1800
+
 core_rule:
   - "Discover broadly."
   - "Verify narrowly."

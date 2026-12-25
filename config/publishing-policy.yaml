@@ -1,0 +1,37 @@
+version: 1
+publicPublicationEnabled: false
+automaticPublicPublicationEnabled: false
+publicationMode: REVIEW_REQUIRED
+youtube:
+  defaultVisibility: private
+  requiredOAuthScope: https://www.googleapis.com/auth/youtube.upload
+  disclosureRepairTarget:
+    jobId: 8e648c43-2631-478f-b514-c57c3e5249f2
+    deliveryId: 412389dc-311e-481a-9c84-d2ff0f201bda
+    videoId: WedlYOGdJPE
+    channelId: UCgzDYUVyZWW79Hui8lByRvw
+facebook:
+  defaultVisibility: draft
+  graphApiVersion: "v26.0" # Explicitly pinned; process environment may override.
+  requiredPageTask: CREATE_CONTENT
+  allowedUploadHost: rupload.facebook.com
+scheduling:
+  enabled: false
+  timezoneRequired: true
+  defaultTimezone: Asia/Dhaka
+  staggerMinutes: 90
+  perSeriesDelayMinutes: 90
+  dailyLimitPerPlatform: 2
+  worker:
+    enabled: false
+    mode: DRY_RUN
+    pollIntervalSeconds: 30
+    maximumClaimsPerCycle: 1
+    leaseDurationSeconds: 90
+    readOnlyRetryLimit: 1
+    missedSchedulePolicy: hold_for_review
+upload:
+  sha256Required: true
+  youtubeChunkBytes: 8388608
+  facebookChunkBytes: 8388608
+  maximumAttempts: 3

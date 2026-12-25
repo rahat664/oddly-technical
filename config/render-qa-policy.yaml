@@ -1,0 +1,15 @@
+version: 1
+expectedWidth: 1080
+expectedHeight: 1920
+expectedFps: 30
+durationToleranceSeconds: 0.10
+minFrameSsim: 0.97
+sceneBoundarySampleOffsetSeconds: 0.12
+maxNearBlackFraction: 0.97
+maxNearWhiteFraction: 0.99
+minFrameEntropy: 0.15
+minAudioMeanDb: -50
+minAudioMaxDb: -35
+requireH264: true
+requireAac: true
+requireAudio: true

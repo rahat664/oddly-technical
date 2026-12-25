@@ -1,0 +1,6 @@
+import { openDatabase } from "../db/database.js";
+import { reworkRejectedScriptApproval } from "../db/stages.js";
+
+const jobId=process.argv.slice(2).find(value=>value!=="--" && value!=="--id") ?? (process.argv.includes("--id") ? process.argv[process.argv.indexOf("--id")+1] : undefined);
+if(!jobId){console.error("Usage: pnpm run script:rework -- --id <job-id>");process.exitCode=1;}
+else {const db=openDatabase();try{const job=reworkRejectedScriptApproval(db,jobId);const stage=db.prepare("SELECT id,attempt FROM stage_runs WHERE job_id=? AND stage='script_generation' AND status='running' ORDER BY rowid DESC LIMIT 1").get(jobId) as {id:string;attempt:number}|undefined;const previous=db.prepare("SELECT id,attempt FROM stage_runs WHERE job_id=? AND stage='script_generation' AND status='completed' ORDER BY rowid DESC LIMIT 1").get(jobId) as {id:string;attempt:number}|undefined;console.log(`Script rework created\n\nJob: ${jobId}\nPrevious script generation attempt: ${previous?.attempt ?? "unknown"}\nNew script generation attempt: ${stage?.attempt ?? "unknown"}\nCurrent stage: ${job.current_stage}\nJob status: ${job.status}`);}catch(error){console.error(error instanceof Error?error.message:String(error));process.exitCode=1;}finally{db.close();}}

@@ -67,6 +67,94 @@ async function main(): Promise<void> {
         );
 
         console.log(
+            `Weighted before penalties: ${result.evaluation.weightedScoreBeforePenalties}/100`,
+        );
+
+        console.log(
+            `Penalty total: ${result.evaluation.penaltyTotal}`,
+        );
+
+        console.log(
+            `Approval threshold: ${result.evaluation.approvalThreshold}`,
+        );
+
+        console.log(
+            `Editorial gate: ${result.evaluation.editorialPassed ? "PASS" : "FAIL"}`,
+        );
+
+        console.log(
+            `Approved: ${result.evaluation.approved}`,
+        );
+
+        console.log(
+            `Confidence: ${result.evaluation.confidence}%`,
+        );
+
+        console.log(
+            `Angle: ${result.evaluation.angle}`,
+        );
+
+        console.log(
+            `Curiosity gap: ${result.evaluation.curiosityGap}`,
+        );
+
+        console.log(
+            `Why now: ${result.evaluation.whyNow}`,
+        );
+
+        console.log(
+            `Estimated duration: ${result.evaluation.estimatedDurationSeconds}s`,
+        );
+
+        console.log(
+            "\nDimensions:",
+        );
+
+        for (
+            const [
+                dimension,
+                score,
+            ] of Object.entries(
+            result.evaluation.dimensions,
+        )
+            ) {
+            console.log(
+                `  ${dimension}: ${score}`,
+            );
+        }
+
+        if (
+            result.evaluation.penalties.length >
+            0
+        ) {
+            console.log(
+                "\nPenalties:",
+            );
+
+            for (
+                const penalty of
+                result.evaluation.penalties
+                ) {
+                console.log(
+                    `  - ${penalty.code}: ${penalty.reason}`,
+                );
+            }
+        }
+
+        console.log(
+            "\nReasons:",
+        );
+
+        for (
+            const reason of
+            result.evaluation.reasons
+            ) {
+            console.log(
+                `  - ${reason}`,
+            );
+        }
+
+        console.log(
             `Approved by evaluator: ${result.evaluation.approved}`,
         );
 

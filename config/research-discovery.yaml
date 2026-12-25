@@ -1,0 +1,31 @@
+﻿version: "1"
+max_rounds: 3
+max_queries_per_round: 6
+max_sources_per_round: 3
+max_total_sources: 8
+max_results_per_query: 10
+max_targeted_extractions: 3
+max_targeted_chunks: 2
+max_llm_calls: 64
+max_llm_calls_by_operation:
+  topic_evaluation: 8
+  model_readiness: 4
+  provider_health: 2
+  # The prior healthy verifier needed 28 calls for nine extracted claims.
+  # Keep headroom for one complete pass while the overall run cap remains 64.
+  verification_initial: 40
+  source_extraction: 8
+  verification_after_source_extraction: 40
+  verification_after_local_review: 12
+  targeted_extraction: 8
+  llm_inference: 8
+  other: 8
+max_network_requests: 64
+provider_timeout_ms: 15000
+# Configure a reviewed HTTPS search adapter, or a local SearXNG instance:
+# provider: {kind: searxng, endpoint: "http://127.0.0.1:8888"}
+# Remote endpoints still require security-policy network approval.
+provider:
+  kind: searxng
+  endpoint: "http://127.0.0.1:8888"
+

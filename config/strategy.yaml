@@ -236,6 +236,46 @@ humor_strategy:
     - humor_that_changes_the_fact
 
 topic_intelligence:
+  generation:
+
+    max_attempts: 2
+    max_refill_rounds: 3
+
+    mode: "evergreen_first"
+
+    rules:
+      - "Generate ideas without claiming current popularity unless external evidence is supplied."
+      - "Prefer genuine technology mysteries, hidden mechanisms, misconceptions, and relatable problems."
+      - "Avoid generating multiple variations of the same core mechanism in one batch."
+
+  deduplication:
+
+    recent_window_days: 30
+
+    near_duplicate_threshold: 0.82
+    semantic_prefilter_threshold: 0.20
+    semantic_match_confidence: 80
+    semantic_max_comparisons: 6
+
+    rule:
+      - "Exact duplicates inside the recent window are rejected."
+      - "Lexical near-duplicates receive the recently-repeated-topic penalty."
+      - "Near-duplicate matching is intentionally conservative."
+      - "Semantic topic-family detection is a later intelligence layer."
+
+  comparative_ranking:
+
+    enabled: true
+
+    score_band_points: 3
+
+    max_candidates_per_comparison: 5
+
+    rule:
+      - "Deterministic candidate score remains the primary quality signal."
+      - "Comparative ranking is used only among candidates whose scores are close."
+      - "Comparative ranking must use existing topic evaluation evidence only."
+      - "Comparative ranking must not invent facts, trends, research evidence, or audience performance."
 
   daily_candidate_sources:
 
@@ -255,6 +295,7 @@ topic_intelligence:
       - research_and_science_sources
 
   topic_scoring:
+    approval_threshold: 70
 
     dimensions:
 

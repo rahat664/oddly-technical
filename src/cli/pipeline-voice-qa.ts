@@ -1,0 +1,6 @@
+import { openDatabase } from "../db/database.js";
+import { runVoiceQaStage } from "../core/run-voice-qa-stage.js";
+
+const jobId=process.argv.slice(2).find(value=>value!=="--"&&!value.startsWith("--"));
+if(!jobId){console.error("Usage: pnpm run pipeline:voice-qa -- <job-id>");process.exitCode=1;}
+else {const db=openDatabase();try{const result=await runVoiceQaStage(db,jobId);console.log("Voice QA pipeline stage\n");console.log(`Job: ${jobId}`);if(result.status==="completed"){const c=result.output.comparison;console.log(`Source voice stage: ${result.output.bindings.voiceGenerationStageRunId}`);console.log(`Source audio artifact: ${result.output.bindings.voiceArtifactId}`);console.log(`Whisper model: ${result.output.transcription.model}`);console.log(`Transcript artifact: ${result.output.transcription.transcriptArtifactId}`);console.log(`WER: ${c.wer.toFixed(4)}`);console.log(`Token recall: ${c.tokenRecall.toFixed(4)}`);console.log(`Numeric fact recall: ${c.numericFactRecall.toFixed(4)}`);console.log(`Acronym recall: ${c.acronymRecall.toFixed(4)}`);console.log(`Speech rate: ${result.output.audio.speechRateWpm.toFixed(1)} WPM`);console.log("QA: PASS");console.log(`Current stage: ${result.job?.current_stage??"none"}`);}else{console.error(`Voice QA failed: ${result.error}`);console.error("QA: FAIL");process.exitCode=1;}}finally{db.close();}}

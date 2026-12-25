@@ -1,0 +1,94 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-10-24T03:49:01.853Z",
+  "fingerprintStatus": "LOCAL_FINGERPRINT_VERIFIED",
+  "localHashMatchStatus": "LOCAL_HASH_MATCH_VERIFIED",
+  "publisherArtifactMatchStatus": "PUBLISHER_ARTIFACT_MATCH_VERIFIED",
+  "upstreamProvenanceStatus": "PUBLISHER_ARTIFACT_MATCH_VERIFIED",
+  "runtimeModelLoadedStatus": "RUNTIME_MODEL_LOADED_NOT_VERIFIED",
+  "operatorDeploymentApprovalStatus": "OPERATOR_DEPLOYMENT_NOT_APPROVED",
+  "explicitlyApproved": false,
+  "launchStatus": "BLOCKED_LISTENER_OCCUPIED",
+  "generationMethod": "Local streaming SHA-256 compared with the publisher-reported checksum supplied for this offline phase, plus bounded GGUF header and tensor-directory inspection; no model load or HTTP request.",
+  "publisher": {
+    "owner": "Qwen",
+    "repository": "Qwen3-4B-GGUF",
+    "file": "Qwen3-4B-Q4_K_M.gguf",
+    "url": "https://huggingface.co/Qwen/Qwen3-4B-GGUF/blob/main/Qwen3-4B-Q4_K_M.gguf",
+    "reportedSha256": "7485fe6f11af29433bc51cab58009521f205840f5b4ae3a32fa7f92e8534fdf5",
+    "reportedFileSizeBytes": 2497280256,
+    "sourceRevision": null,
+    "sourceRevisionStatus": "NOT_VERIFIED_OFFLINE",
+    "verificationDate": "2026-10-24",
+    "verificationMethod": "Recomputed local full-file SHA-256 and compared it with the official publisher checksum and size provided for this phase. The source URL was not contacted during this offline audit.",
+    "localHashMatchVerified": true
+  },
+  "executable": {
+    "path": "C:/OddlyTechnicalAI/llama-b10516/llama-server.exe",
+    "sha256": "5a3cbd5613c45ef2d53d3afc6734fd9e67229c0066c2415626ddc7c18901d36c"
+  },
+  "model": {
+    "path": "C:/OddlyTechnicalAI/models/Qwen3-4B/Qwen3-4B-Q4_K_M.gguf",
+    "fileSizeBytes": 2497280256,
+    "sha256": "7485fe6f11af29433bc51cab58009521f205840f5b4ae3a32fa7f92e8534fdf5",
+    "ggufVersion": 3,
+    "architecture": "qwen3",
+    "name": "Qwen3 4B Instruct Awq",
+    "sizeLabel": "4B",
+    "contextLength": 40960,
+    "metadataFileType": 15,
+    "filenameQuantization": "Q4_K_M",
+    "metadataFileTypeQuantization": "Q4_K_M",
+    "tensorCount": 398,
+    "tensorTypeIds": {
+      "0": 145,
+      "12": 216,
+      "14": 37
+    },
+    "tensorTypes": {
+      "F32": 145,
+      "Q6_K": 37,
+      "Q4_K": 216
+    },
+    "unknownTensorTypes": {},
+    "observedTensorQuantizations": [
+      "Q6_K",
+      "Q4_K"
+    ],
+    "quantizationConsistent": true,
+    "quantizationAudit": "Actual GGUF tensor directory decoded using explicit GGML_TYPE values; general.file_type=15 was decoded separately as Q4_K_M.",
+    "provenanceNote": "Local bytes match the publisher-reported artifact hash supplied for this audit. This does not establish equivalence to the missing historical GGUF or prove which model weights a running server loaded."
+  },
+  "runtimeVerification": {
+    "observedAt": "2026-10-24T03:49:01.853Z",
+    "processId": 28336,
+    "executablePath": "C:/OddlyTechnicalAI/llama-b10516/llama-server.exe",
+    "commandLineModelPath": "C:/OddlyTechnicalAI/models/Qwen3-4B/Qwen3-4B-Q4_K_M.gguf",
+    "listenerHost": "127.0.0.1",
+    "listenerPort": 8080,
+    "processAndListenerObserved": true,
+    "loadedModelIdentity": "NOT_VERIFIED",
+    "apiReadiness": "NOT_CHECKED",
+    "inference": "NOT_RUN",
+    "note": "The occupied listener prevented a new process launch. Process command-line metadata is not proof of the server's loaded model identity."
+  },
+  "runtime": {
+    "alias": "oddly-qwen3-4b",
+    "host": "127.0.0.1",
+    "port": 8080,
+    "args": [
+      "--model", "C:/OddlyTechnicalAI/models/Qwen3-4B/Qwen3-4B-Q4_K_M.gguf",
+      "--alias", "oddly-qwen3-4b",
+      "--host", "127.0.0.1",
+      "--port", "8080",
+      "--cors-origins", "localhost",
+      "--no-cors-credentials",
+      "--no-webui",
+      "--ctx-size", "8192",
+      "--batch-size", "512",
+      "--parallel", "1",
+      "--device", "SYCL0",
+      "--n-gpu-layers", "99"
+    ]
+  }
+}

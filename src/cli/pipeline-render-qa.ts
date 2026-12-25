@@ -1,0 +1,7 @@
+import { openDatabase } from "../db/database.js";
+import { runRenderQaStage } from "../core/run-render-qa-stage.js";
+
+const id=process.argv[process.argv.indexOf("--id")+1];
+if(!id) throw new Error("Usage: pipeline:render-qa -- --id <job-id>");
+const db=openDatabase();
+try { const result=await runRenderQaStage(db,id); const out=result.output; console.log("Render QA"); console.log(`Job: ${id}`); console.log(`Source render stage: ${out.bindings.renderStageRunId}`); console.log(`Render version: ${out.version}`); console.log(`Duration: ${out.checks.media.durationSeconds}`); console.log(`Resolution: ${out.checks.media.width}x${out.checks.media.height}`); console.log(`Codec: ${out.checks.media.videoCodec}/${out.checks.media.audioCodec}`); console.log(`Scene count: ${out.checks.frameFidelity.scenes.length}`); for(const [name,check] of Object.entries(out.checks)) console.log(`${name}: ${(check as {passed:boolean}).passed?"PASS":"FAIL"}`); console.log(`Minimum frame SSIM: ${out.checks.frameFidelity.minimumSsim}`); console.log(`Audio mean/max: ${out.checks.audio.meanDb}/${out.checks.audio.maxDb} dB`); console.log(`Blockers: ${out.blockers.join("; ")||"none"}`); console.log(`Warnings: ${out.warnings.join("; ")||"none"}`); console.log(`Verdict: ${out.verdict}`); console.log(`Current stage: ${result.job?.current_stage??"null"}`); if(result.status==="failed") process.exitCode=1; } finally {db.close();}

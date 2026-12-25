@@ -91,6 +91,10 @@ shorts_master:
     width: 1080
     height: 1920
     aspect_ratio: "9:16"
+    safe_area_px: 72
+    top_safe_area_px: 72
+    side_safe_area_px: 72
+    bottom_ui_safe_area_px: 180
     pixel_aspect_ratio: "1:1"
 
   frame_rate:

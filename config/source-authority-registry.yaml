@@ -1,0 +1,119 @@
+# Reviewed authority metadata, not a network allowlist. Subject scope is required
+# for first-party authority; fetched page content cannot add registry entries.
+version: "2"
+domains:
+  qrcode.com:
+    publisher: DENSO WAVE
+    authority_kind: official_first_party
+    tier: A
+    applies_to: [QR Code technology, QR Code specifications/features]
+    topic_terms: [qr code, qr codes, qrcode]
+    topic_context_terms: [technical, technology, specification, specifications, features, error, correction, damaged, damage, work, works, encoding, decoding, read, reading, scan, scanning, binary, data, history]
+    claim_terms: [correction, correcting, data, binary, symbol, modules, encoding, decoding, scan, scanning, damaged, restore, restored]
+    reviewed_reference: https://www.qrcode.com/en/
+  denso-wave.com:
+    publisher: DENSO WAVE
+    authority_kind: official_first_party
+    tier: A
+    applies_to: [QR Code technology, QR Code specifications/features]
+    topic_terms: [qr code, qr codes, qrcode]
+    topic_context_terms: [technical, technology, specification, specifications, features, error, correction, damaged, damage, work, works, encoding, decoding, read, reading, scan, scanning, binary, data, history]
+    claim_terms: [correction, correcting, data, binary, symbol, modules, encoding, decoding, scan, scanning, damaged, restore, restored]
+  # Reviewed Tier-B authority for the manufacturer's narrowly scoped technical
+  # barcode documentation. This does not establish general KEYENCE authority
+  # or authority for unrelated business and marketing material.
+  www.keyence.com:
+    publisher: KEYENCE
+    authority_kind: authoritative
+    tier: B
+    applies_to: [Technical barcode and 2D-code documentation]
+    topic_terms: [qr code, qr codes, qrcode, 2d code, 2d codes]
+    topic_context_terms: [technical, documentation, specification, barcode, error, correction, damaged, damage, restore, missing, reed-solomon, data]
+    claim_terms: [qr code, qr codes, qrcode, 2d code, 2d codes, error, correction, correcting, reed-solomon, restore, restored, damaged, damage, missing, data]
+    path_terms: [basic_2d]
+    reviewed_reference: https://www.keyence.com/ss/products/auto_id/codereader/basic_2d/qr.jsp
+  www.iso.org:
+    publisher: ISO
+    authority_kind: official_first_party
+    tier: A
+    applies_to: [ISO/IEC 18004:2024 QR Code specification]
+    topic_terms: [qr code, qr codes, qr code symbology]
+    topic_context_terms: [standard, specification, technical, error correction, decoding, codewords, blocks, interleaving, damaged]
+    claim_terms: [error correction, codewords, blocks, interleaving, decoding, redundancy]
+    path_prefixes: [/standard/83389]
+    reviewed_reference: https://www.iso.org/standard/83389.html
+  link.springer.com:
+    publisher: Springer
+    authority_kind: authoritative
+    tier: B
+    applies_to: [ACISP 2016 QR error-correction research chapter]
+    topic_terms: [qr code, qr codes, qrcode]
+    topic_context_terms: [error correction, secret sharing, codewords, blocks, interleaving, technical, research, damaged, restore, recovery, decoding]
+    claim_terms: [qr code, qr codes, error correction, codewords, blocks, interleaving, decoding, redundancy]
+    path_prefixes: [/chapter/10.1007/978-3-319-40253-6_25]
+    reviewed_reference: https://link.springer.com/chapter/10.1007/978-3-319-40253-6_25
+  www.mdpi.com:
+    publisher: MDPI / Symmetry
+    authority_kind: authoritative
+    tier: B
+    applies_to: [Peer-reviewed Symmetry article on QR error-correction structure]
+    topic_terms: [qr code, qr codes, qrcode]
+    topic_context_terms: [error correction, reed-solomon, codewords, error correction blocks, blocks, interleaving, localized damage, technical, research]
+    claim_terms: [qr code, qr codes, error correction, reed-solomon, codewords, blocks, interleaving, localized damage, redundancy]
+    path_prefixes: [/2073-8994/10/4/95]
+    reviewed_reference: https://www.mdpi.com/2073-8994/10/4/95
+  www.ece.unb.ca:
+    publisher: University of New Brunswick ECE / Richard Tervo
+    authority_kind: academic_institutional_technical
+    tier: B
+    confidence: 85
+    applies_to: [QR technical structure, ISO/IEC 18004 encoding mechanics]
+    topic_terms: [qr code, qr codes, iso/iec 18004]
+    topic_context_terms: [qr encoding, error correction, error control, codewords, blocks, interleaving]
+    claim_terms: [error correction, error control, blocks, codewords, interleaving, interleaved, ecc bytes]
+    path_prefixes: [/cgi-bin/tervo/qrcode3.pl]
+    reviewed_reference: https://www.ece.unb.ca/cgi-bin/tervo/qrcode3.pl
+  patents.google.com:
+    publisher: Google Patents
+    authority_kind: patent_repository
+    tier: null
+    applies_to: [Patent document repository]
+  wikipedia.org: {publisher: Wikimedia, authority_kind: secondary_explainer, tier: D, applies_to: [General reference]}
+  howtogeek.com: {publisher: How-To Geek, authority_kind: secondary_explainer, tier: D, applies_to: [Technology explainers]}
+  reddit.com: {publisher: Reddit, authority_kind: community, tier: E, applies_to: [User discussions]}
+  community.google.com: {publisher: Google Community, authority_kind: community, tier: E, applies_to: [User discussions]}
+  youtube.com: {publisher: YouTube, authority_kind: community, tier: E, applies_to: [User videos]}
+  medium.com: {publisher: Medium, authority_kind: community, tier: E, applies_to: [User publications]}
+  nist.gov:
+    publisher: NIST
+    authority_kind: official_first_party
+    tier: A
+    applies_to: [Government technical documentation]
+    topic_terms: [networking, protocol, technical, standards, routing]
+    claim_terms: [networking, packets, protocol, routing, technical, bytes]
+  rfc-editor.org: &standards
+    authority_kind: official_first_party
+    tier: A
+    applies_to: [Technical standards]
+    topic_terms: [networking, protocol, standard, specification, web]
+    claim_terms: [networking, packets, protocol, standard, specification, web]
+  w3.org: *standards
+  google.com: &vendor
+    publisher: Google
+    authority_kind: official_first_party
+    tier: A
+    applies_to: [Vendor technical documentation]
+    path_terms: [docs, developers, learn, support, documentation]
+    topic_terms: [software, service, feature, networking, routing, protocol]
+    claim_terms: [software, service, feature, networking, routing, protocol, packets]
+  microsoft.com: {<<: *vendor, publisher: Microsoft}
+  apple.com: {<<: *vendor, publisher: Apple}
+  mit.edu: {publisher: MIT, authority_kind: authoritative, tier: B, applies_to: [Academic research]}
+  stanford.edu: {publisher: Stanford, authority_kind: authoritative, tier: B, applies_to: [Academic research]}
+  nature.com: {publisher: Nature, authority_kind: authoritative, tier: B, applies_to: [Scientific research]}
+  science.org: {publisher: Science, authority_kind: authoritative, tier: B, applies_to: [Scientific research]}
+  ieee.org: {publisher: IEEE, authority_kind: authoritative, tier: B, applies_to: [Technical research]}
+  reuters.com: {publisher: Reuters, authority_kind: reporting, tier: C, applies_to: [Reporting]}
+  apnews.com: {publisher: Associated Press, authority_kind: reporting, tier: C, applies_to: [Reporting]}
+  bbc.com: {publisher: BBC, authority_kind: reporting, tier: C, applies_to: [Reporting]}
+  arstechnica.com: {publisher: Ars Technica, authority_kind: reporting, tier: C, applies_to: [Technology reporting]}

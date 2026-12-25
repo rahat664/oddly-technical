@@ -1,9 +1,17 @@
 import fs from "node:fs";
-import net from "node:net";
 import { spawnSync } from "node:child_process";
+import {
+    checkLlmHealth,
+} from "../providers/llm/client.js";
 
+import {
+    loadLlmRuntimeConfig,
+} from "../providers/llm/runtime-config.js";
 import { loadAllConfigs } from "../config/loader.js";
+import { CONFIG_FILES } from "../config/files.js";
 import { openDatabase } from "../db/database.js";
+import { loadVoiceGenerationConfig } from "../core/voice-generation-config.js";
+import { loadVoiceQaConfig } from "../core/voice-qa-config.js";
 
 type Status = "PASS" | "WARN" | "FAIL";
 
@@ -130,49 +138,23 @@ function checkPath(
     }
 }
 
-async function checkTcpPort(
-    name: string,
-    host: string,
-    port: number,
-): Promise<void> {
-    await new Promise<void>((resolve) => {
-        const socket = net.createConnection({
-            host,
-            port,
+
+
+async function checkLlmProvider():
+    Promise<void> {
+    const result =
+        await checkLlmHealth({
+            structuredOutputTest:
+                true,
         });
 
-        const finish = (
-            status: Status,
-            detail: string,
-        ): void => {
-            socket.destroy();
-            addResult(name, status, detail);
-            resolve();
-        };
-
-        socket.setTimeout(1000);
-
-        socket.once("connect", () => {
-            finish(
-                "PASS",
-                `Listening on ${host}:${port}`,
-            );
-        });
-
-        socket.once("timeout", () => {
-            finish(
-                "WARN",
-                `Not responding on ${host}:${port}`,
-            );
-        });
-
-        socket.once("error", () => {
-            finish(
-                "WARN",
-                `Server not running on ${host}:${port}`,
-            );
-        });
-    });
+    addResult(
+        "LLM provider",
+        result.healthy
+            ? "PASS"
+            : "FAIL",
+        result.detail,
+    );
 }
 
 function checkConfigs(): void {
@@ -182,7 +164,7 @@ function checkConfigs(): void {
         addResult(
             "Config files",
             "PASS",
-            `${configs.length}/12 YAML files parsed successfully`,
+            `${configs.length}/${CONFIG_FILES.length} YAML files parsed successfully`,
         );
     } catch (error) {
         const message =
@@ -298,29 +280,18 @@ async function main(): Promise<void> {
         String.raw`C:\OddlyTechnicalAI\models\Qwen3-4B\Qwen3-4B-Q4_K_M.gguf`,
     );
 
-    checkPath(
-        "Kokoro Python",
-        String.raw`C:\OddlyTechnicalAI\venvs\kokoro\Scripts\python.exe`,
-    );
+    const voiceConfig = loadVoiceGenerationConfig();
+    checkPath("Kokoro Python", voiceConfig.pythonPath);
+    checkPath("Kokoro bridge", voiceConfig.bridgePath);
+    checkCommand("ffprobe", "ffprobe", ["-version"]);
+    const voiceQaConfig = loadVoiceQaConfig();
+    checkPath("Whisper CLI", voiceQaConfig.whisperCliPath);
+    checkPath("Whisper model", voiceQaConfig.whisperModelPath);
 
-    checkPath(
-        "Whisper CLI",
-        String.raw`C:\OddlyTechnicalAI\whisper-v1.9.2\Release\whisper-cli.exe`,
-    );
-
-    checkPath(
-        "Whisper model",
-        String.raw`C:\OddlyTechnicalAI\models\whisper\ggml-base.en.bin`,
-    );
+    await checkLlmProvider();
 
     checkConfigs();
     checkDatabase();
-
-    await checkTcpPort(
-        "LLM server",
-        "127.0.0.1",
-        8080,
-    );
 
     printResults();
 }

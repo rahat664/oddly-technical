@@ -1,0 +1,11 @@
+# Windows Desktop launcher
+
+Run `scripts/install-harness-desktop-shortcut.ps1` from the logged-in owner account after a repository update. It validates the launcher self-test, repository target, runtime config, and the current user's resolved Desktop folder before creating `Oddly Technical Harness.lnk`. It does not elevate, change execution policy, alter Windows startup tasks, or overwrite a same-named unrelated shortcut.
+
+The shortcut starts the configured local llama.cpp server when the exact configured model is not already healthy, then starts missing Operator API and Vite processes on their existing loopback ports. Existing listeners are reused only after a health check and process identity check. An unhealthy or unrelated port owner blocks startup; the launcher never kills or replaces it. It opens `http://127.0.0.1:5173` when ready. It never starts the publishing scheduler or enables publication. It inherits the current logged-in user's environment and Windows profile so user-scoped credential access remains in that security context; it never reads or prints secrets. Missing publishing key environment is a warning only and does not block the local dashboard.
+
+Startup logs are bounded/rotated JSONL under `%LOCALAPPDATA%\OddlyTechnical\Harness\DesktopLauncher`. Rerun the shortcut after a partial startup: healthy owned services are reused and only missing services are started. If configured local SearXNG does not respond, the dashboard opens with a warning; no guessed Docker container is started because this repository has no SearXNG compose/service definition.
+
+The Operator API and Vite development server run independently of any browser window. The local LLM is a separate process. When Windows sleeps, shuts down, loses power, or loses network access, local jobs pause/fail according to their existing bounded recovery behavior; the launcher does not configure power management, automatic restart, or Task Scheduler. Research requires the configured SearXNG instance and network access. Publishing scheduler activation remains controlled by its separate policy and is never launched by this shortcut.
+
+To manually stop services, use the existing project/service controls or close the specific verified service process through the operator's normal Windows process procedure. No broad `taskkill` command is provided.

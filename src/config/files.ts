@@ -11,6 +11,8 @@ export const CONFIG_FILES = [
     "security-policy.yaml",
     "providers.yaml",
     "runtime.yaml",
+    "creator-voice.yaml",
+    "publishing-policy.yaml",
 ] as const;
 
 export type ConfigFileName = (typeof CONFIG_FILES)[number];

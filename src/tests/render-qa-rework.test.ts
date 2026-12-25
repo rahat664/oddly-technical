@@ -1,0 +1,10 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import Database from "better-sqlite3";
+import { initializeSchema } from "../db/schema.js";
+import { createJob, getJobById } from "../db/jobs.js";
+import { reworkRenderQaToRender } from "../db/stages.js";
+
+function dbFixture(){const db=new Database(":memory:");db.pragma("foreign_keys = ON");initializeSchema(db);const job=createJob(db,{brandId:"oddly-technical",contentType:"short",topic:"Render QA"});db.prepare("UPDATE jobs SET status='running',current_stage='render_qa' WHERE id=?").run(job.id);return {db,jobId:job.id};}
+function qaOutput(verdict:"pass"|"fail"){return {version:1,bindings:{renderStageRunId:"render",assetAcquisitionStageRunId:"acq",assetPlanningStageRunId:"plan",voiceQaStageRunId:"vqa",voiceGenerationStageRunId:"voice",scriptGenerationStageRunId:"script"},verdict,checks:{lineage:{passed:true},media:{passed:true,width:1080,height:1920,fps:30,durationSeconds:1,videoCodec:"h264",audioCodec:"aac",pixelFormat:"yuv420p"},frameFidelity:{passed:true,minimumSsim:1,scenes:[]},frameHealth:{passed:true,scenes:[]},semanticFidelity:{passed:true,scenes:[]},captions:{passed:true,cueCount:0},audio:{passed:true,meanDb:-20,maxDb:-5}},blockers:[],warnings:[],report:{artifactId:"report",path:"data/artifacts/x/render_qa/qa/report.json",sha256:"a".repeat(64),sizeBytes:1}};}
+test("persisted PASS QA rejects visual-fidelity rework without changing workflow",()=>{const {db,jobId}=dbFixture();db.prepare("INSERT INTO stage_runs(id,job_id,stage,status,attempt,output_json) VALUES(?,?,?,?,?,?)").run("qa",jobId,"render_qa","running",1,JSON.stringify(qaOutput("pass")));assert.throws(()=>reworkRenderQaToRender(db,jobId,"visual_fidelity"),/Only failed render_qa/);assert.equal(getJobById(db,jobId)?.current_stage,"render_qa");assert.equal((db.prepare("SELECT count(*) n FROM stage_runs WHERE job_id=? AND stage='render'").get(jobId) as {n:number}).n,0);assert.equal((db.prepare("SELECT count(*) n FROM events WHERE job_id=? AND type='render_qa_reworked_to_render'").get(jobId) as {n:number}).n,0);db.close();});

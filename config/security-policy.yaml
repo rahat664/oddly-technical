@@ -334,6 +334,26 @@ network:
     - wikimedia.org
     - wikipedia.org
     - huggingface.co
+    # Reviewed first-wave QR research hosts; fetch permission does not confer source authority.
+    - pmc.ncbi.nlm.nih.gov
+    - www.keyence.com
+    # Reviewed DENSO WAVE QR error-correction page; this does not allow the rest of qrcode.com.
+    - www.qrcode.com/en/about/error_correction.html
+    # Reviewed ISO/IEC 18004:2024 page only; this is not blanket ISO access.
+    - www.iso.org/standard/83389.html
+    # Reviewed Springer ACISP chapter only; this is not blanket Springer access.
+    - link.springer.com/chapter/10.1007/978-3-319-40253-6_25
+    # Reviewed MDPI Symmetry article only; this is not blanket MDPI access.
+    - www.mdpi.com/2073-8994/10/4/95
+    # Reviewed UNB ECE QR technical page only; this is not blanket UNB access.
+    - www.ece.unb.ca/cgi-bin/tervo/qrcode3.pl
+
+  allowed_exact_urls:
+    # Exact operator-approved pages only; no host, sibling-path, query, or redirect expansion.
+    - https://www.dynamsoft.com/blog/insights/read-damaged-barcodes/
+    - https://www.scandit.com/products/barcode-scanning/symbologies/qr-code/
+    - https://www.ti.com/product/BQ27441-G1
+    - https://www.analog.com/en/resources/technical-articles/a-closer-look-at-state-of-charge-and-state-health-estimation-tech.html
 
   localhost_services:
     allowed:

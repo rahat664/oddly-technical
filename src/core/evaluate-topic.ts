@@ -1,14 +1,9 @@
 import type Database from "better-sqlite3";
 
 import {
-    TOPIC_EVALUATION_JSON_SCHEMA,
-    TopicEvaluationSchema,
-    type TopicEvaluation,
-} from "./topic-evaluation.js";
-
-import {
-    requestStructuredJson,
-} from "../providers/llm/client.js";
+    evaluateTopicConcept,
+    type TopicConceptEvaluationResult,
+} from "./evaluate-topic-concept.js";
 
 import {
     getJobById,
@@ -21,18 +16,18 @@ import {
 import {
     advancePipelineStage,
 } from "../db/stages.js";
+import { researchBudget, withPhaseLlmAttemptLedger, withResearchBudgetOperation, type ResearchBudget } from "./research-budget.js";
+import { loadDiscoveryConfig } from "./research-discovery-config.js";
+import type { ResearchPhaseLedger } from "./research-phase-ledger.js";
 
-export interface TopicEvaluationResult {
-    evaluation:
-        TopicEvaluation;
-
-    generationTokensPerSecond:
-        number | null;
-}
+export type TopicEvaluationResult =
+    TopicConceptEvaluationResult;
 
 export async function evaluateCurrentTopic(
     db: Database.Database,
     jobId: string,
+    evaluate: typeof evaluateTopicConcept = evaluateTopicConcept,
+    phaseLlm?: { ledger: ResearchPhaseLedger; attemptId: string; artifactRoot: string },
 ): Promise<TopicEvaluationResult> {
     const job =
         getJobById(
@@ -47,65 +42,20 @@ export async function evaluateCurrentTopic(
     }
 
     if (
-        job.status !==
-        "running" ||
-        job.current_stage !==
-        "topic_evaluation"
+        job.status !== "running" ||
+        job.current_stage !== "topic_evaluation"
     ) {
         throw new Error(
             `Job must be running at topic_evaluation. Current: ${job.status}/${job.current_stage ?? "none"}`,
         );
     }
 
-    const response =
-        await requestStructuredJson(
-            {
-                system: `
-You evaluate technology content ideas for Oddly Technical.
-
-Score the topic from 0 to 100.
-
-Use this rubric:
-- 0-39: weak, unclear, too generic, misleading, or poor audience fit.
-- 40-59: usable but weak.
-- 60-74: solid.
-- 75-89: strong.
-- 90-100: exceptional.
-
-Consider:
-- curiosity and hook potential
-- usefulness
-- factual explainer potential
-- suitability for a short-form technology video
-- fit for a global English-speaking audience
-- whether the topic can be explained clearly without clickbait
-
-approved must be true only when score is at least 70.
-
-Output must conform exactly to the supplied JSON schema.
-Do not add any fields.
-        `.trim(),
-
-                user:
-                    `Evaluate this Shorts topic: ${job.topic}`,
-
-                schema:
-                TOPIC_EVALUATION_JSON_SCHEMA,
-
-                maxTokens: 250,
-            },
-
-            TopicEvaluationSchema,
-        );
-
-    if (
-        response.data.approved !==
-        (response.data.score >= 70)
-    ) {
-        throw new Error(
-            `Topic evaluation consistency failure: score=${response.data.score}, approved=${response.data.approved}`,
-        );
-    }
+    phaseLlm?.ledger.assertAttemptBindings({attemptId:phaseLlm.attemptId,jobId,database:db,artifactRoot:phaseLlm.artifactRoot});
+    const evaluateBoundTopic=()=>withResearchBudgetOperation("topic_evaluation",()=>evaluate(job.topic));
+    const result = phaseLlm
+        ? await researchBudget.run({llm:0,network:0,maxLlm:loadDiscoveryConfig().max_llm_calls,maxNetwork:0} satisfies ResearchBudget,
+            () => withPhaseLlmAttemptLedger(phaseLlm.ledger,phaseLlm.attemptId,evaluateBoundTopic))
+        : await evaluateBoundTopic();
 
     saveRunningStageOutput(
         db,
@@ -113,19 +63,28 @@ Do not add any fields.
         "topic_evaluation",
         {
             evaluation:
-            response.data,
+            result.evaluation,
 
             provider: {
                 engine:
                     "llama.cpp",
 
                 model:
-                    "Qwen3-4B-Q4_K_M",
+                    "oddly-qwen3-4b",
 
                 generationTokensPerSecond:
-                    response.timings
-                        ?.generationTokensPerSecond ??
-                    null,
+                result
+                    .generationTokensPerSecond,
+            },
+
+            strategy: {
+                version:
+                result.evaluation
+                    .strategyVersion,
+
+                approvalThreshold:
+                result.evaluation
+                    .approvalThreshold,
             },
         },
     );
@@ -135,13 +94,5 @@ Do not add any fields.
         jobId,
     );
 
-    return {
-        evaluation:
-        response.data,
-
-        generationTokensPerSecond:
-            response.timings
-                ?.generationTokensPerSecond ??
-            null,
-    };
+    return result;
 }
