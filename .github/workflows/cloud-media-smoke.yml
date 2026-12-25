@@ -1,0 +1,27 @@
+name: Cloud media smoke
+on:
+  push:
+    branches: [cloud-ai-gateway]
+    paths: ['src/cloud/**', '.github/workflows/cloud-media-smoke.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: corepack enable
+      - run: pnpm install --frozen-lockfile
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg librsvg2-bin
+      - run: pnpm exec tsx src/cloud/media-smoke.ts
+      - uses: actions/upload-artifact@v4
+        with:
+          name: synthetic-short
+          path: /tmp/oddly-media-*/short.mp4
+          if-no-files-found: error
+          retention-days: 1
