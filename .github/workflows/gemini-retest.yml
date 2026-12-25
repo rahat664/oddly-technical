@@ -1,0 +1,25 @@
+name: Gemini bounded retest
+on:
+  push:
+    branches: [cloud-ai-gateway]
+    paths: ['.github/workflows/gemini-retest.yml']
+permissions:
+  contents: read
+jobs:
+  probe:
+    if: github.event.head_commit.message == 'Run one bounded Gemini retest' && github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    env:
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+    steps:
+      - run: |
+          node --input-type=module <<'JS'
+          if(!process.env.GEMINI_API_KEY)throw Error('missing secret');
+          const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-helium:generateContent',{method:'POST',headers:{'x-goog-api-key':process.env.GEMINI_API_KEY,'Content-Type':'application/json'},body:JSON.stringify({contents:[{parts:[{text:'Return JSON with ok true.'}]}],generationConfig:{maxOutputTokens:128,responseMimeType:'application/json'}}),redirect:'error',signal:AbortSignal.timeout(20000)});
+          const x=await r.json();
+          const status=String(x.error?.status??'').replace(/[^A-Z_]/g,'').slice(0,40);
+          const ok=r.ok&&!!x.candidates?.[0]?.content?.parts?.length;
+          console.log('Gemini HTTP '+r.status+' '+(ok?'PASS':'FAIL')+' '+status);
+          if(!ok)process.exitCode=1;
+          JS
