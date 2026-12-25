@@ -1,13 +1,11 @@
 name: Gemini bounded retest
 on:
-  push:
-    branches: [cloud-ai-gateway]
-    paths: ['.github/workflows/gemini-retest.yml']
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:
   probe:
-    if: github.event.head_commit.message == 'Run one bounded Gemini retest' && github.run_attempt == 1
+    if: github.run_attempt == 1
     runs-on: ubuntu-latest
     timeout-minutes: 2
     env:
