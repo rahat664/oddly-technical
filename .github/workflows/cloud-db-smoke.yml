@@ -1,0 +1,34 @@
+name: Cloud database smoke
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment: cloud-runtime
+    env:
+      PGHOST: ${{ vars.CLOUD_DB_HOST }}
+      PGPORT: '5432'
+      PGDATABASE: postgres
+      PGUSER: ${{ vars.CLOUD_DB_USER }}
+      PGPASSWORD: ${{ secrets.CLOUD_DB_PASSWORD }}
+      PGSSLMODE: verify-full
+      PGSSLROOTCERT: /etc/ssl/certs/ca-certificates.crt
+      PGCONNECT_TIMEOUT: '10'
+    steps:
+      - name: Check restricted runtime connection
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "$PGHOST" && test -n "$PGUSER" && test -n "$PGPASSWORD"
+          command -v psql >/dev/null
+          psql -X -w -v ON_ERROR_STOP=1 <<'SQL'
+          DO $$ BEGIN
+            IF current_user <> 'oddly_worker' THEN RAISE EXCEPTION 'unexpected role'; END IF;
+            IF has_table_privilege(current_user,'oddly_cloud.cloud_quota_usage','UPDATE') THEN RAISE EXCEPTION 'unsafe grant'; END IF;
+            IF oddly_cloud.reserve_quota('unknown_smoke_provider',0) THEN RAISE EXCEPTION 'unknown provider admitted'; END IF;
+          END $$;
+          SELECT 'restricted connection passed' AS result;
+          SQL
