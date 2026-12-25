@@ -1,14 +1,11 @@
 name: Unreal voice probe
 on:
   workflow_dispatch:
-  push:
-    branches: [cloud-ai-gateway]
-    paths: ['.github/workflows/unreal-voice-probe.yml']
 permissions:
   contents: read
 jobs:
   probe:
-    if: github.run_attempt == 1 && (github.event_name == 'workflow_dispatch' || github.event.head_commit.message == 'Run bounded audio validation')
+    if: github.run_attempt == 1
     environment: cloud-runtime
     runs-on: ubuntu-latest
     timeout-minutes: 3
