@@ -1,0 +1,33 @@
+create table oddly_cloud.provider_rate_policy(provider text primary key references oddly_cloud.cloud_provider_policy(provider),rpm integer not null check(rpm>0),tpm bigint not null check(tpm>0));
+create table oddly_cloud.provider_rate_events(provider text not null references oddly_cloud.provider_rate_policy(provider),reserved_at timestamptz not null,tokens bigint not null check(tokens>=0));
+create index provider_rate_events_lookup on oddly_cloud.provider_rate_events(provider,reserved_at);
+alter table oddly_cloud.provider_rate_policy enable row level security;
+alter table oddly_cloud.provider_rate_events enable row level security;
+revoke all on oddly_cloud.provider_rate_policy,oddly_cloud.provider_rate_events from public,anon,authenticated,service_role,oddly_worker;
+grant select on oddly_cloud.provider_rate_policy to oddly_executor;
+grant select,insert,delete on oddly_cloud.provider_rate_events to oddly_executor;
+create policy rate_policy_read on oddly_cloud.provider_rate_policy for select to oddly_executor using(true);
+create policy rate_event_access on oddly_cloud.provider_rate_events for all to oddly_executor using(true) with check(true);
+create function oddly_cloud.reserve_rate_limited_request(p_job uuid,p_owner uuid,p_provider text,p_tokens bigint) returns boolean language plpgsql security definer set search_path='' as $$
+declare r integer; t bigint; n bigint; used bigint; ts timestamptz;
+begin
+ if p_provider is null or p_tokens is null or p_tokens<0 or p_tokens>200000 then return false; end if;
+ perform pg_advisory_xact_lock(hashtextextended('oddly-rate:'||p_provider,0));
+ select rpm,tpm into r,t from oddly_cloud.provider_rate_policy where provider=p_provider;
+ if not found then return false; end if;
+ ts:=clock_timestamp();
+ delete from oddly_cloud.provider_rate_events where provider=p_provider and reserved_at<=ts-interval '60 seconds';
+ select count(*),coalesce(sum(tokens),0) into n,used from oddly_cloud.provider_rate_events where provider=p_provider;
+ if n>=r or used+p_tokens>t then return false; end if;
+ if not oddly_cloud.reserve_video_request(p_job,p_owner,p_provider,p_tokens) then return false; end if;
+ insert into oddly_cloud.provider_rate_events values(p_provider,clock_timestamp(),p_tokens);
+ return true;
+end $$;
+grant create on schema oddly_cloud to oddly_executor;
+alter function oddly_cloud.reserve_rate_limited_request(uuid,uuid,text,bigint) owner to oddly_executor;
+revoke create on schema oddly_cloud from oddly_executor;
+revoke all on function oddly_cloud.reserve_rate_limited_request(uuid,uuid,text,bigint) from public,anon,authenticated,service_role;
+grant execute on function oddly_cloud.reserve_rate_limited_request(uuid,uuid,text,bigint) to oddly_worker;
+revoke execute on function oddly_cloud.reserve_video_request(uuid,uuid,text,bigint) from oddly_worker;
+insert into oddly_cloud.cloud_provider_policy(provider,enabled,daily_requests,monthly_requests,daily_tokens) values ('groq',false,50,1550,160000),('gemini',false,12,372,2400000),('tavily',false,30,930,0) on conflict(provider) do nothing;
+insert into oddly_cloud.provider_rate_policy values ('groq',8,6400),('gemini',4,200000),('tavily',5,1);
