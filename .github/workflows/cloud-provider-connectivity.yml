@@ -1,0 +1,40 @@
+name: Free provider connectivity
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: free-provider-connectivity
+  cancel-in-progress: false
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    env:
+      GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      TAVILY_API_KEY: ${{ secrets.TAVILY_API_KEY }}
+    steps:
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: One request per provider, no retries
+        shell: bash
+        run: |
+          node --input-type=module <<'JS'
+          const keys=['GROQ_API_KEY','GEMINI_API_KEY','TAVILY_API_KEY'];
+          if(keys.some(k=>!process.env[k]))throw new Error('missing secret');
+          const probes=[
+            ['groq','https://api.groq.com/openai/v1/chat/completions',{Authorization:'Bearer '+process.env.GROQ_API_KEY},{model:'openai/gpt-oss-20b',messages:[{role:'user',content:'Return JSON with ok true.'}],response_format:{type:'json_object'},max_completion_tokens:128},x=>!!x.choices?.[0]?.message?.content],
+            ['gemini','https://generativelanguage.googleapis.com/v1beta/models/gemini-helium:generateContent',{'x-goog-api-key':process.env.GEMINI_API_KEY},{contents:[{parts:[{text:'Return JSON with ok true.'}]}],generationConfig:{maxOutputTokens:128,responseMimeType:'application/json'}},x=>!!x.candidates?.[0]?.content?.parts?.length],
+            ['tavily','https://api.tavily.com/search',{Authorization:'Bearer '+process.env.TAVILY_API_KEY},{query:'NIST computer networking glossary',search_depth:'basic',max_results:1},x=>Array.isArray(x.results)]
+          ];
+          for(const [name,url,headers,body,valid] of probes){
+            try{
+              const r=await fetch(url,{method:'POST',headers:{...headers,'Content-Type':'application/json'},body:JSON.stringify(body),redirect:'error',signal:AbortSignal.timeout(20000)});
+              const ok=r.ok&&valid(await r.json());
+              console.log(name+' HTTP '+r.status+' '+(ok?'PASS':'FAIL'));
+              if(!ok)process.exitCode=1;
+            }catch{console.log(name+' transport FAIL');process.exitCode=1;}
+          }
+          JS
