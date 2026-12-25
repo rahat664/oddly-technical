@@ -1,0 +1,33 @@
+name: Unreal voice probe
+on:
+  push:
+    branches: [cloud-ai-gateway]
+    paths: ['.github/workflows/unreal-voice-probe.yml']
+permissions:
+  contents: read
+jobs:
+  probe:
+    if: github.event.head_commit.message == 'Run one bounded Unreal voice probe' && github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    env:
+      UNREAL_SPEECH_API_KEY: ${{ secrets.UNREAL_SPEECH_API_KEY }}
+    steps:
+      - run: |
+          node --input-type=module <<'JS'
+          import {writeFileSync} from 'node:fs';
+          if(!process.env.UNREAL_SPEECH_API_KEY)throw Error('missing secret');
+          const r=await fetch('https://api.v8.unrealspeech.com/stream',{method:'POST',headers:{Authorization:'Bearer '+process.env.UNREAL_SPEECH_API_KEY,'Content-Type':'application/json'},body:JSON.stringify({Text:'Welcome to Oddly Technical. Technology is full of fascinating ideas.',VoiceId:'am_michael',Bitrate:'128k',Speed:'0',Pitch:'1',Codec:'libmp3lame'}),redirect:'error',signal:AbortSignal.timeout(20000)});
+          console.log('Unreal HTTP '+r.status);
+          if(!r.ok||!r.body)throw Error('voice unavailable');
+          const reader=r.body.getReader();let size=0;const parts=[];
+          for(;;){const {done,value}=await reader.read();if(done)break;size+=value.length;if(size>2000000){await reader.cancel();throw Error('audio too large');}parts.push(value);}
+          writeFileSync('probe.mp3',Buffer.concat(parts));
+          JS
+          ffprobe -v error -show_entries format=duration -of default=nw=1 probe.mp3
+          ffmpeg -v error -xerror -i probe.mp3 -f null -
+      - uses: actions/upload-artifact@v4
+        with:
+          name: voice-probe
+          path: probe.mp3
+          retention-days: 1
