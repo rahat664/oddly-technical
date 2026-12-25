@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {runCheckpointedResearch} from "../cloud/runtime-orchestrator.js";
 test("approved evidence executes all draft agents and persists hash-bound draft",async()=>{
  const hash="a".repeat(64);
- const narration="Networks exchange data between connected devices. This example illustrates the basic concept of communication between computers. Consider two devices exchanging information over a network in a simple demonstration.";
+ const narration="Networks exchange data between connected devices. This example illustrates the basic concept of communication between computers. Consider two devices exchanging information over a network in a simple demonstration. The example focuses on the exchange of data.";
  const responses=[{title:"Computer networks explained",segments:Array.from({length:3},()=>({narration,claimIndices:[0]}))},{reviews:Array.from({length:3},(_,segmentIndex)=>({segmentIndex,verdict:"consistent",reason:"Fixture review"}))},{scenes:Array.from({length:3},(_,segmentIndex)=>({segmentIndex,kind:"diagram",caption:"Network",description:"Connected devices"}))},{title:"Computer networks explained",description:"An introduction to computer networks.",hashtags:["#Networks"],tags:["networks"]}];
  let calls=0,paused=0;const saved:unknown[]=[];
  const p={name:"groq",generate:async()=>responses[calls++]};
