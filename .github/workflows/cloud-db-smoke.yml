@@ -21,6 +21,12 @@ jobs:
       CLOUD_DB_CA_PEM: ${{ vars.CLOUD_DB_CA_PEM }}
       PGCONNECT_TIMEOUT: '10'
     steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: corepack enable
+      - run: pnpm install --frozen-lockfile
       - name: Check restricted runtime connection
         shell: bash
         run: |
@@ -47,7 +53,10 @@ jobs:
           DO $$ BEGIN
             IF current_user <> 'oddly_worker' THEN RAISE EXCEPTION 'unexpected role'; END IF;
             IF has_table_privilege(current_user,'oddly_cloud.cloud_quota_usage','UPDATE') THEN RAISE EXCEPTION 'unsafe grant'; END IF;
-            IF oddly_cloud.reserve_quota('unknown_smoke_provider',0) THEN RAISE EXCEPTION 'unknown provider admitted'; END IF;
+            IF has_function_privilege(current_user,'oddly_cloud.reserve_quota(text,bigint)','EXECUTE') THEN RAISE EXCEPTION 'quota bypass grant'; END IF;
+            IF NOT has_function_privilege(current_user,'oddly_cloud.reserve_video_request(uuid,uuid,text,bigint)','EXECUTE') THEN RAISE EXCEPTION 'missing admission grant'; END IF;
+            IF oddly_cloud.reserve_video_request(gen_random_uuid(),gen_random_uuid(),'groq',2048) THEN RAISE EXCEPTION 'unknown job admitted'; END IF;
           END $$;
           SELECT 'restricted connection passed' AS result;
           SQL
+          pnpm exec tsx -e 'import {runtimeAdmission} from "./src/cloud/runtime-admission.ts"; (async()=>{const id="00000000-0000-4000-8000-000000000001"; if(await runtimeAdmission(id,id,2048)("groq")) throw new Error("unknown job admitted"); console.log("adapter negative smoke passed");})().catch(()=>{process.exitCode=1;});'
