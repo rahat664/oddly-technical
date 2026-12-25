@@ -12,10 +12,10 @@ test("registry defaults to no approved sources and rejects unknown origins",()=>
  assert.deepEqual(approvedRegistry([]),[]);assert.throws(()=>approvedRegistry(["https://unknown.example"]));
 });
 test("exact quotes from distinct publishers remain candidate only",async()=>{
- const r=await adjudicateEvidence(gateway([0,1]),["Example claim"],sources,registry);
+ const r=await adjudicateEvidence(gateway([0,2]),["Example claim"],sources,registry);
  assert.equal(r.scriptAllowed,false);
 });
 test("reject fabricated quotes and same publisher citations",async()=>{
  await assert.rejects(adjudicateEvidence(gateway([0,1],"Fabricated quotation not in source."),["Example claim"],sources,registry));
- await assert.rejects(adjudicateEvidence(gateway([0,2]),["Example claim"],sources,registry));
+ await assert.rejects(adjudicateEvidence(gateway([0,1]),["Example claim"],sources,registry));
 });
