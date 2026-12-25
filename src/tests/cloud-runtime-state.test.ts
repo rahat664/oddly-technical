@@ -1,0 +1,10 @@
+import {test} from "node:test";
+import assert from "node:assert/strict";
+import {recoveryDecision} from "../cloud/runtime-state.js";
+import {runCheckpointedResearch} from "../cloud/runtime-orchestrator.js";
+const evidence={stage:"evidence",payload:{},hash:"a".repeat(64),approved:false};
+test("resume only unfinished stages",()=>{assert.deepEqual(recoveryDecision([]),{action:"execute",stage:"evidence"});assert.deepEqual(recoveryDecision([evidence]),{action:"hold",stage:"evidence"});assert.deepEqual(recoveryDecision([{...evidence,approved:true}]),{action:"execute",stage:"draft"});assert.throws(()=>recoveryDecision([evidence,evidence]));});
+const p={name:"groq",generate:async()=>{assert.fail("unexpected provider");}};
+const input={brief:"Technology",primary:p,secondary:{...p,name:"gemini"},admit:async()=>true,transport:async()=>{assert.fail("unexpected network");}};
+test("recovered checkpoint pauses without repeating research",async()=>{let paused=0;const state={read:async()=>[{...evidence,stage:"evidence" as const}],renew:async()=>{},save:async()=>{assert.fail("unexpected save");},pause:async()=>{paused++;}};assert.equal((await runCheckpointedResearch(state,input)).stage,"approval_hold");assert.equal(paused,1);});
+test("lost lease prevents execution",async()=>{const state={read:async()=>{assert.fail("unexpected read");},renew:async()=>{throw new Error("lease_denied");},save:async()=>{assert.fail("unexpected save");},pause:async()=>{assert.fail("unexpected pause");}};await assert.rejects(runCheckpointedResearch(state,input),/lease_denied/);});
