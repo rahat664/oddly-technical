@@ -19,7 +19,6 @@ jobs:
       PGPASSWORD: ${{ secrets.CLOUD_DB_PASSWORD }}
       PGSSLMODE: verify-full
       CLOUD_DB_CA_PEM: ${{ vars.CLOUD_DB_CA_PEM }}
-      PGSSLROOTCERT: ${{ runner.temp }}/supabase-ca.pem
       PGCONNECT_TIMEOUT: '10'
     steps:
       - name: Check restricted runtime connection
@@ -39,6 +38,7 @@ jobs:
           fi
           echo "PostgreSQL client present"
           test -n "$CLOUD_DB_CA_PEM" || { echo "::error::Supabase CA certificate missing"; exit 1; }
+          export PGSSLROOTCERT="$RUNNER_TEMP/supabase-ca.pem"
           umask 077
           printf '%s\n' "$CLOUD_DB_CA_PEM" > "$PGSSLROOTCERT"
           openssl x509 -in "$PGSSLROOTCERT" -noout -checkend 0
