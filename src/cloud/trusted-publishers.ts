@@ -16,3 +16,6 @@ export function approvedRegistry(approvedOrigins:readonly string[]):readonly Tru
  if([...allowed].some(origin=>!proposedPublishers.some(p=>p.origin===origin)))throw new Error("unknown_publisher_origin");
  return proposedPublishers.filter(p=>allowed.has(p.origin));
 }
+
+// Founder approved proposed registry for Oddly Technical.
+export const founderApprovedRegistry=approvedRegistry(proposedPublishers.map(p=>p.origin));
