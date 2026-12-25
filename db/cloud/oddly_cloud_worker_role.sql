@@ -1,0 +1,13 @@
+create role oddly_worker nologin noinherit nobypassrls;
+grant usage on schema oddly_cloud to oddly_worker;
+grant select on oddly_cloud.cloud_provider_policy to oddly_worker;
+grant select,insert,update on oddly_cloud.cloud_quota_usage,oddly_cloud.cloud_jobs to oddly_worker;
+grant select,insert,update,delete on oddly_cloud.cloud_execution_locks to oddly_worker;
+grant insert on oddly_cloud.cloud_job_events to oddly_worker;
+grant usage on sequence oddly_cloud.cloud_job_events_id_seq to oddly_worker;
+create policy worker_policy_read on oddly_cloud.cloud_provider_policy for select to oddly_worker using(true);
+create policy worker_usage on oddly_cloud.cloud_quota_usage for all to oddly_worker using(true) with check(true);
+create policy worker_jobs on oddly_cloud.cloud_jobs for all to oddly_worker using(true) with check(true);
+create policy worker_locks on oddly_cloud.cloud_execution_locks for all to oddly_worker using(true) with check(true);
+create policy worker_events on oddly_cloud.cloud_job_events for insert to oddly_worker with check(true);
+grant execute on function oddly_cloud.enqueue_job(text),oddly_cloud.claim_job(uuid),oddly_cloud.finish_job(uuid,uuid,text) to oddly_worker;
