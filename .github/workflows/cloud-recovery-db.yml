@@ -29,7 +29,7 @@ jobs:
         run: |
           set -euo pipefail
           psql -X -v ON_ERROR_STOP=1 -c 'create role anon; create role authenticated; create role service_role;'
-          for f in oddly_cloud_foundation oddly_cloud_job_queue oddly_cloud_worker_role oddly_cloud_function_boundary oddly_cloud_video_budget oddly_workflow_checkpoints oddly_checkpoint_recovery; do
+          for f in oddly_cloud_foundation oddly_cloud_job_queue oddly_cloud_worker_role oddly_cloud_function_boundary oddly_cloud_video_budget oddly_workflow_checkpoints oddly_checkpoint_recovery oddly_persistent_rate_limit; do
             psql -X -v ON_ERROR_STOP=1 -f "db/cloud/$f.sql"
           done
           j=$(psql -XAt -v ON_ERROR_STOP=1 -c "select oddly_cloud.enqueue_job('isolated-recovery')")
@@ -50,3 +50,15 @@ jobs:
           test "$(psql -XAtq -v ON_ERROR_STOP=1 -c "set role oddly_worker; select jsonb_array_length(oddly_cloud.read_checkpoints('$j','$c'))")" = 1
           test -z "$(psql -XAtq -v ON_ERROR_STOP=1 -c "set role oddly_worker; select oddly_cloud.read_checkpoints('$j','$owner')")"
           echo 'Concurrent claim and expired lease recovery passed'
+
+          psql -X -v ON_ERROR_STOP=1 -c "update oddly_cloud.cloud_provider_policy set enabled=true where provider='groq'; update oddly_cloud.provider_rate_policy set rpm=1,tpm=100 where provider='groq'"
+          for i in 1 2; do
+            psql -XAtq -v ON_ERROR_STOP=1 -c "set role oddly_worker; select oddly_cloud.reserve_rate_limited_request('$j','$c','groq',60)" > "/tmp/rate-$i" &
+            if [[ "$i" = 1 ]]; then p1=$!; else p2=$!; fi
+          done
+          wait "$p1"; wait "$p2"
+          test "$(cat /tmp/rate-1 /tmp/rate-2 | sort | tr -d '\n')" = ft
+          psql -X -v ON_ERROR_STOP=1 -c "update oddly_cloud.provider_rate_events set reserved_at=clock_timestamp()-interval '61 seconds'"
+          test "$(psql -XAtq -v ON_ERROR_STOP=1 -c "set role oddly_worker; select oddly_cloud.reserve_rate_limited_request('$j','$c','groq',101)")" = f
+          test "$(psql -XAtq -v ON_ERROR_STOP=1 -c "set role oddly_worker; select oddly_cloud.reserve_rate_limited_request('$j','$c','groq',60)")" = t
+          echo 'Rolling rate and concurrent reservation assertions passed'
