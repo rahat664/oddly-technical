@@ -1,0 +1,28 @@
+name: Cloudflare connectivity probe
+on:
+  push:
+    branches: [cloud-ai-gateway]
+    paths: ['.github/workflows/cloudflare-probe.yml']
+permissions:
+  contents: read
+jobs:
+  probe:
+    if: github.run_attempt == 1 && github.event.head_commit.message == 'Run one bounded Cloudflare connectivity probe'
+    environment: cloud-runtime
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    env:
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+    steps:
+      - run: |
+          node --input-type=module <<'JS'
+          const id=process.env.CLOUDFLARE_ACCOUNT_ID;
+          const token=process.env.CLOUDFLARE_API_TOKEN;
+          if(!/^[a-f0-9]{32}$/i.test(id??'')||!token)throw Error('missing or invalid configuration');
+          const r=await fetch('https://api.cloudflare.com/client/v4/accounts/'+id+'/ai/run/@cf/meta/llama-3.1-8b-instruct',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({messages:[{role:'user',content:'Reply with the word OK.'}],max_tokens:16}),redirect:'error',signal:AbortSignal.timeout(20000)});
+          const x=await r.json();
+          const ok=r.ok&&x.success===true&&typeof x.result?.response==='string';
+          console.log('Cloudflare HTTP '+r.status+' '+(ok?'PASS':'FAIL'));
+          if(!ok)process.exitCode=1;
+          JS
