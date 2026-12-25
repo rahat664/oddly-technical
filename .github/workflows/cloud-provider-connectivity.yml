@@ -1,6 +1,9 @@
 name: Free provider connectivity
 on:
   workflow_dispatch:
+  push:
+    branches: [cloud-ai-gateway]
+    paths: ['.github/workflows/cloud-provider-connectivity.yml']
 permissions:
   contents: read
 concurrency:
@@ -8,6 +11,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   probe:
+    if: github.event_name == 'workflow_dispatch' || github.event.head_commit.message == 'Run one bounded free provider probe'
     runs-on: ubuntu-latest
     timeout-minutes: 3
     env:
