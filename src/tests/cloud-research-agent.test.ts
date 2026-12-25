@@ -8,7 +8,7 @@ test("research deduplicates sources and marks all unverified",async()=>{
  let calls=0;
  const transport:typeof fetch=async()=>{calls++;return new Response(JSON.stringify({results:[{url:"https://example.com/spec#section",title:"Spec",content:"Excerpt"},{url:"http://example.com/unsafe",title:"Unsafe",content:"Excerpt"}]}));};
  const result=await discoverEvidence(plan,async()=>true,transport);
- assert.equal(calls,2);assert.equal(result.length,1);assert.equal(result[0].status,"unverified");
+ assert.equal(calls,2);assert.equal(result.length,1);assert.equal(result[0]?.status,"unverified");
  }finally{if(old===undefined)delete process.env.TAVILY_API_KEY;else process.env.TAVILY_API_KEY=old;}
 });
 test("research never sends transport when admission denied",async()=>{
