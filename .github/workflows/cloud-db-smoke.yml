@@ -54,8 +54,9 @@ jobs:
             IF current_user <> 'oddly_worker' THEN RAISE EXCEPTION 'unexpected role'; END IF;
             IF has_table_privilege(current_user,'oddly_cloud.cloud_quota_usage','UPDATE') THEN RAISE EXCEPTION 'unsafe grant'; END IF;
             IF has_function_privilege(current_user,'oddly_cloud.reserve_quota(text,bigint)','EXECUTE') THEN RAISE EXCEPTION 'quota bypass grant'; END IF;
-            IF NOT has_function_privilege(current_user,'oddly_cloud.reserve_video_request(uuid,uuid,text,bigint)','EXECUTE') THEN RAISE EXCEPTION 'missing admission grant'; END IF;
-            IF oddly_cloud.reserve_video_request(gen_random_uuid(),gen_random_uuid(),'groq',2048) THEN RAISE EXCEPTION 'unknown job admitted'; END IF;
+            IF has_function_privilege(current_user,'oddly_cloud.reserve_video_request(uuid,uuid,text,bigint)','EXECUTE') THEN RAISE EXCEPTION 'rate bypass grant'; END IF;
+            IF NOT has_function_privilege(current_user,'oddly_cloud.reserve_rate_limited_request(uuid,uuid,text,bigint)','EXECUTE') THEN RAISE EXCEPTION 'missing admission grant'; END IF;
+            IF oddly_cloud.reserve_rate_limited_request(gen_random_uuid(),gen_random_uuid(),'groq',2048) THEN RAISE EXCEPTION 'unknown job admitted'; END IF;
           END $$;
           SELECT 'restricted connection passed' AS result;
           SQL
