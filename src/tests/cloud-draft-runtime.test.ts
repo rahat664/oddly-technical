@@ -1,0 +1,13 @@
+import {test} from "node:test";
+import assert from "node:assert/strict";
+import {runCheckpointedResearch} from "../cloud/runtime-orchestrator.js";
+test("approved evidence executes all draft agents and persists hash-bound draft",async()=>{
+ const hash="a".repeat(64);
+ const narration="Networks exchange data between connected devices. This example illustrates the basic concept of communication between computers. Consider two devices exchanging information over a network in a simple demonstration.";
+ const responses=[{title:"Computer networks explained",segments:Array.from({length:3},()=>({narration,claimIndices:[0]}))},{reviews:Array.from({length:3},(_,segmentIndex)=>({segmentIndex,verdict:"consistent",reason:"Fixture review"}))},{scenes:Array.from({length:3},(_,segmentIndex)=>({segmentIndex,kind:"diagram",caption:"Network",description:"Connected devices"}))},{title:"Computer networks explained",description:"An introduction to computer networks.",hashtags:["#Networks"],tags:["networks"]}];
+ let calls=0,paused=0;const saved:unknown[]=[];
+ const p={name:"groq",generate:async()=>responses[calls++]};
+ const state={read:async()=>[{stage:"evidence" as const,hash,approved:true,payload:{stage:"human_evidence_review",plan:{topic:"Computer networks",claimsToVerify:["Networks exchange data"]},sources:[{url:"https://www.w3.org/"},{url:"https://www.ietf.org/"}],review:{agreed:true}}}],renew:async()=>{},save:async(s:string,payload:unknown)=>{assert.equal(s,"draft");saved.push(payload);return "b".repeat(64);},pause:async()=>{paused++;}};
+ const result=await runCheckpointedResearch(state,{brief:"Technology",primary:p,secondary:{...p,name:"gemini"},admit:async()=>true,transport:async()=>{assert.fail("unexpected network");}});
+ assert.equal(calls,4);assert.equal(paused,1);assert.equal(saved.length,1);assert.equal((saved[0] as {evidenceHash:string}).evidenceHash,hash);assert.equal(result.stage,"approval_hold");assert.equal(result.publishAllowed,false);
+});
