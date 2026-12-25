@@ -18,7 +18,8 @@ jobs:
       PGUSER: ${{ vars.CLOUD_DB_USER }}
       PGPASSWORD: ${{ secrets.CLOUD_DB_PASSWORD }}
       PGSSLMODE: verify-full
-      PGSSLROOTCERT: /etc/ssl/certs/ca-certificates.crt
+      CLOUD_DB_CA_PEM: ${{ vars.CLOUD_DB_CA_PEM }}
+      PGSSLROOTCERT: ${{ runner.temp }}/supabase-ca.pem
       PGCONNECT_TIMEOUT: '10'
     steps:
       - name: Check restricted runtime connection
@@ -37,7 +38,11 @@ jobs:
             exit 1
           fi
           echo "PostgreSQL client present"
-          test -r "$PGSSLROOTCERT" || { echo "::error::CA bundle missing"; exit 1; }
+          test -n "$CLOUD_DB_CA_PEM" || { echo "::error::Supabase CA certificate missing"; exit 1; }
+          umask 077
+          printf '%s\n' "$CLOUD_DB_CA_PEM" > "$PGSSLROOTCERT"
+          openssl x509 -in "$PGSSLROOTCERT" -noout -checkend 0
+          echo "Supabase CA configured"
           psql -X -w -v ON_ERROR_STOP=1 <<'SQL'
           DO $$ BEGIN
             IF current_user <> 'oddly_worker' THEN RAISE EXCEPTION 'unexpected role'; END IF;
