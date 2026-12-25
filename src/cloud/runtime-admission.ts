@@ -8,7 +8,7 @@ export function runtimeAdmission(job: string, owner: string, tokenEstimate: numb
   return async provider => {
     if (!["groq","gemini","tavily"].includes(provider)) return false;
     if (process.env.PGSSLMODE !== "verify-full" || !process.env.PGSSLROOTCERT || !process.env.PGHOST || !process.env.PGUSER || !process.env.PGPASSWORD) return false;
-    const sql = "select oddly_cloud.reserve_video_request('" + job + "'::uuid,'" + owner + "'::uuid,'" + provider + "'," + (provider === "tavily" ? 0 : tokenEstimate) + ");";
+    const sql = "select oddly_cloud.reserve_rate_limited_request('" + job + "'::uuid,'" + owner + "'::uuid,'" + provider + "'," + (provider === "tavily" ? 0 : tokenEstimate) + ");";
     try {
       const { stdout } = await exec("psql", ["-X","-w","-At","-v","ON_ERROR_STOP=1","-c",sql], {timeout:15000,maxBuffer:4096,env:{...process.env,PGCONNECT_TIMEOUT:"10"}});
       return stdout.trim() === "t";
