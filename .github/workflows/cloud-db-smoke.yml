@@ -1,6 +1,9 @@
 name: Cloud database smoke
 on:
   workflow_dispatch:
+  push:
+    branches: [cloud-ai-gateway]
+    paths: ['.github/workflows/cloud-db-smoke.yml']
 permissions:
   contents: read
 jobs:
