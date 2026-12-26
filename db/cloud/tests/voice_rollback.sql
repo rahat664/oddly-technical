@@ -2,6 +2,7 @@ begin;
 do $$
 declare j uuid; o uuid:=gen_random_uuid(); e text; h text; t text; digest text;
 begin
+ -- Artificial month carry-in isolates the monthly guard from the tighter daily cap.
  for i in 1..5 loop
  j:=gen_random_uuid();
  insert into oddly_cloud.cloud_jobs(id,dedupe_key,status) values(j,j::text,'running');
@@ -15,6 +16,18 @@ begin
  insert into oddly_cloud.workflow_approvals(job_id,stage,content_hash) values(j,'draft',h);
  if i=1 then update oddly_cloud.tts_policy set enabled=true; end if;
  if i=2 then
+ begin
+   with seed as (
+     insert into oddly_cloud.cloud_jobs(dedupe_key) select gen_random_uuid()::text from generate_series(1,100) returning id
+   ) insert into oddly_cloud.tts_usage select id,h,
+   case when extract(day from (now() at time zone 'UTC'))=1 then (now() at time zone 'UTC')::date+1 else (now() at time zone 'UTC')::date-1 end,1000 from seed;
+   if oddly_cloud.reserve_voice(j,o,h,digest) then raise exception 'month'; end if;
+   raise sqlstate 'Z0001';
+ exception when sqlstate 'Z0001' then null;
+ end;
+ if oddly_cloud.reserve_rate_limited_request(j,o,'cloudflare',20000) then raise exception 'cf enabled'; end if;
+ update oddly_cloud.cloud_provider_policy set enabled=true where provider='cloudflare';
+ if not oddly_cloud.reserve_rate_limited_request(j,o,'cloudflare',20000) then raise exception 'cf denied'; end if;
  update oddly_cloud.tts_policy set enabled=false;
  if oddly_cloud.reserve_voice(j,o,h,digest) then raise exception 'disabled'; end if;
  update oddly_cloud.tts_policy set enabled=true;
