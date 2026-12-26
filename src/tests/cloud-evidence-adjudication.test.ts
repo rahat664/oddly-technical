@@ -19,3 +19,39 @@ test("reject fabricated quotes and same publisher citations",async()=>{
  await assert.rejects(adjudicateEvidence(gateway([0,1],"Fabricated quotation not in source."),["Example claim"],sources,registry));
  await assert.rejects(adjudicateEvidence(gateway([0,1]),["Example claim"],sources,registry));
 });
+
+import {independentReview} from "../cloud/independent-review.js";
+import {cloudflareReviewer} from "../cloud/providers.js";
+import {approvedVoice} from "../cloud/unreal-voice.js";
+test("Cloudflare independently reviews two publishers and fails closed",async t=>{
+ const old=process.env;
+ t.after(()=>{process.env=old;});
+ process.env={...old,ODDLY_CF_REVIEW:"enabled",CLOUDFLARE_ACCOUNT_ID:"a".repeat(32),CLOUDFLARE_API_TOKEN:"fixture"};
+ const value={reviews:[{claimIndex:0,verdict:"candidate_supported",citations:[0,1].map(sourceIndex=>({sourceIndex,quote}))}]};
+ const primary={name:"groq",generate:async()=>value};
+ const admitted:string[]=[];
+ const review=(response:string)=>independentReview(primary,cloudflareReviewer(async()=>Response.json({success:true,result:{response}})),async p=>{admitted.push(p);return true;},["Example"],sources,registry);
+ assert.equal((await review(JSON.stringify(value))).agreed,true);
+ assert.deepEqual(admitted,["groq","cloudflare"]);
+ await assert.rejects(review("invalid"));
+});
+test("Michael requests require approval, free tier and quota before transport",async t=>{
+ const old=process.env;
+ t.after(()=>{process.env=old;});
+ process.env={...old,UNREAL_SPEECH_API_KEY:"fixture",ODDLY_UNREAL_VOICE:"",ODDLY_UNREAL_FREE:"qualified"};
+ let calls=0;
+ const voice=(approved=true,allow=true,narration="Test",response=new Response(null,{status:503}))=>approvedVoice({reserveVoice:async()=>allow},
+ {approved,hash:"a".repeat(64),payload:{script:{draft:{segments:Array(3).fill({narration})}}}},async()=>{calls++;return response;});
+ await assert.rejects(voice(),/disabled/);
+ process.env.ODDLY_UNREAL_VOICE="enabled";
+ await assert.rejects(voice(false),/disabled/);
+ await assert.rejects(voice(true,false),/quota/);
+ await assert.rejects(voice(true,true,"x".repeat(334)),/length/);
+ delete process.env.ODDLY_UNREAL_FREE;
+ await assert.rejects(voice(),/authorized/);
+ assert.equal(calls,0);
+ process.env.ODDLY_UNREAL_FREE="qualified";
+ await assert.rejects(voice(),/request_failed/);
+ await assert.rejects(voice(true,true,"Test",new Response(new Uint8Array(2000001))),/response_limit/);
+ assert.equal(calls,2);
+});

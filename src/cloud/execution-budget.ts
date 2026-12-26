@@ -7,7 +7,7 @@ export class ExecutionBudget {
     if (provider === "tavily") {
       if (this.search >= 15) return false;
       this.search++;
-    } else if (provider === "groq" || provider === "gemini") {
+    } else if (provider === "groq" || provider === "gemini" || provider === "cloudflare") {
       if (this.llm >= 25) return false;
       this.llm++;
     } else return false;

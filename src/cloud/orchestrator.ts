@@ -11,8 +11,8 @@ import {planVisuals} from "./visual-agent.js";
 import {draftMetadata} from "./seo-agent.js";
 export async function runResearchPipeline(input:{brief:string;primary:CloudProvider;secondary:CloudProvider;admit:Admission;transport:typeof fetch}){
  const {primary,secondary,admit,transport}=input;
- if(!["groq","gemini"].includes(primary.name)||!["groq","gemini"].includes(secondary.name)||primary.name===secondary.name)throw new Error("independent_provider_required");
- const gateway=new CloudGateway([primary,secondary],admit);
+ if(!["groq","gemini"].includes(primary.name)||!["groq","gemini","cloudflare"].includes(secondary.name)||primary.name===secondary.name)throw new Error("independent_provider_required");
+ const gateway=new CloudGateway(secondary.name==="cloudflare"?[primary]:[primary,secondary],admit);
  const plan=await planShort(gateway,input.brief);
  const candidates=await discoverEvidence(plan,admit,transport);
  const sources=[];

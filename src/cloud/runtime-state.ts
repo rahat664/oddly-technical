@@ -24,6 +24,10 @@ export class RuntimeState{
  private args(){return "'"+this.job+"'::uuid,'"+this.owner+"'::uuid";}
  async read(){const raw=await this.query("oddly_cloud.read_checkpoints("+this.args()+")");if(!raw)throw new Error("lease_denied");return z.array(checkpoint).max(3).parse(JSON.parse(raw));}
  async save(s:z.infer<typeof stage>,payload:unknown){stage.parse(s);const json=JSON.stringify(payload);if(!json||Buffer.byteLength(json)>262144)throw new Error("checkpoint_size");const hex=Buffer.from(json).toString("hex");const result=await this.query("oddly_cloud.save_checkpoint("+this.args()+",'"+s+"',convert_from(decode('"+hex+"','hex'),'UTF8')::jsonb)");if(!/^[a-f0-9]{64}$/.test(result))throw new Error("checkpoint_denied");return result;}
+ async reserveVoice(hash:string,digest:string){
+   if(![hash,digest].every(v=>/^[a-f0-9]{64}$/.test(v)))return false;
+   return await this.query("oddly_cloud.reserve_voice("+this.args()+",'"+hash+"','"+digest+"')")==="t";
+ }
  async renew(){if(await this.query("oddly_cloud.renew_lease("+this.args()+")")!=="t")throw new Error("lease_denied");}
  async pause(){if(await this.query("oddly_cloud.finish_job("+this.args()+",'paused')")!=="t")throw new Error("pause_denied");}
 }

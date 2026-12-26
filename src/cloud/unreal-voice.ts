@@ -1,7 +1,24 @@
 import { execFileSync } from "node:child_process";
 import type { VoiceProvider } from "./voice-agent.js";
 
-export function unrealVoice(transport: typeof fetch = fetch): VoiceProvider {
+import {generateVoice} from "./voice-agent.js";
+import {createHash} from "node:crypto";
+import {z} from "zod";
+import type {RuntimeState} from "./runtime-state.js";
+
+export async function approvedVoice(state:Pick<RuntimeState,"reserveVoice">,row:{approved:boolean;hash:string;payload:unknown},transport:typeof fetch=fetch){
+  if(!row.approved || process.env.ODDLY_UNREAL_VOICE!=="enabled" || !process.env.UNREAL_SPEECH_API_KEY)
+    throw new Error("voice_disabled");
+  const segments=z.array(z.object({narration:z.string().refine(t=>!!t.trim())})).min(3).max(8)
+    .parse((row.payload as {script?:{draft?:{segments?:unknown}}})?.script?.draft?.segments);
+  const speech=segments.map(s=>s.narration).join(" ");
+  if(speech.length>1000)throw new Error("voice_length");
+  const digest=createHash("sha256").update(speech).digest("hex");
+  return generateVoice(unrealVoice(transport),speech,()=>state.reserveVoice(row.hash,digest),
+    {draftApproved:row.approved,freeTierQualified:process.env.ODDLY_UNREAL_FREE==="qualified"});
+}
+
+function unrealVoice(transport: typeof fetch = fetch): VoiceProvider {
   return {
     name: "unreal-speech",
     async synthesize(text, signal) {
