@@ -27,7 +27,7 @@ test("Cloudflare independently reviews two publishers and fails closed",async t=
  const old=process.env;
  t.after(()=>{process.env=old;});
  process.env={...old,ODDLY_CF_REVIEW:"enabled",CLOUDFLARE_ACCOUNT_ID:"a".repeat(32),CLOUDFLARE_API_TOKEN:"fixture"};
- const value={reviews:[{claimIndex:0,verdict:"candidate_supported",citations:[0,1].map(sourceIndex=>({sourceIndex,quote}))}]};
+ const value={reviews:[{claimIndex:0,verdict:"candidate_supported",citations:[0,2].map(sourceIndex=>({sourceIndex,quote}))}]};
  const primary={name:"groq",generate:async()=>value};
  const admitted:string[]=[];
  const review=(response:string)=>independentReview(primary,cloudflareReviewer(async()=>Response.json({success:true,result:{response}})),async p=>{admitted.push(p);return true;},["Example"],sources,registry);

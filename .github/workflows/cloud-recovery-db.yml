@@ -29,9 +29,10 @@ jobs:
         run: |
           set -euo pipefail
           psql -X -v ON_ERROR_STOP=1 -c 'create role anon; create role authenticated; create role service_role;'
-          for f in oddly_cloud_foundation oddly_cloud_job_queue oddly_cloud_worker_role oddly_cloud_function_boundary oddly_cloud_video_budget oddly_workflow_checkpoints oddly_checkpoint_recovery oddly_persistent_rate_limit; do
+          for f in oddly_cloud_foundation oddly_cloud_job_queue oddly_cloud_worker_role oddly_cloud_function_boundary oddly_cloud_video_budget oddly_workflow_checkpoints oddly_checkpoint_recovery oddly_persistent_rate_limit oddly_voice_quota_cloudflare; do
             psql -X -v ON_ERROR_STOP=1 -f "db/cloud/$f.sql"
           done
+          psql -X -v ON_ERROR_STOP=1 -f db/cloud/tests/voice_rollback.sql
           j=$(psql -XAt -v ON_ERROR_STOP=1 -c "select oddly_cloud.enqueue_job('isolated-recovery')")
           a=$(psql -XAt -c 'select gen_random_uuid()')
           b=$(psql -XAt -c 'select gen_random_uuid()')
