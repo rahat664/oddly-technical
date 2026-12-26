@@ -11,3 +11,16 @@ test("approved evidence executes all draft agents and persists hash-bound draft"
  const result=await runCheckpointedResearch(state,{brief:"Technology",primary:p,secondary:{...p,name:"gemini"},admit:async()=>true,transport:async()=>{assert.fail("unexpected network");}});
  assert.equal(calls,4);assert.equal(paused,1);assert.equal(saved.length,1);assert.equal((saved[0] as {evidenceHash:string}).evidenceHash,hash);assert.equal(result.stage,"approval_hold");assert.equal(result.publishAllowed,false);
 });
+
+import {qualifyStage} from "../cloud/qualification.js";
+test("qualification refuses missing free-only confirmation, publishing and missing secure DB",async t=>{
+ const old=process.env;
+ t.after(()=>{process.env=old;});
+ process.env={ODDLY_JOB:"12345678-1234-4321-8123-123456789012",ODDLY_OWNER:"12345678-1234-4321-8123-123456789013",ODDLY_STAGE:"evidence"};
+ await assert.rejects(qualifyStage(),/ODDLY_QUALIFICATION/);
+ process.env.ODDLY_QUALIFICATION="free-only";
+ process.env.ODDLY_STAGE="publish";
+ await assert.rejects(qualifyStage(),/ODDLY_STAGE/);
+ process.env.ODDLY_STAGE="evidence";
+ await assert.rejects(qualifyStage(),/secure_db_required/);
+});
