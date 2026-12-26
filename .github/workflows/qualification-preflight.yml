@@ -1,0 +1,63 @@
+name: Qualification preflight
+on:
+  workflow_dispatch:
+  push:
+    branches: [cloud-ai-gateway]
+    paths: ['.github/workflows/qualification-preflight.yml']
+permissions:
+  contents: read
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment: cloud-runtime
+    env:
+      PGHOST: ${{ vars.CLOUD_DB_HOST }}
+      PGPORT: '5432'
+      PGDATABASE: postgres
+      PGUSER: ${{ vars.CLOUD_DB_USER }}
+      PGPASSWORD: ${{ secrets.CLOUD_DB_PASSWORD }}
+      PGSSLMODE: verify-full
+      CLOUD_DB_CA_PEM: ${{ vars.CLOUD_DB_CA_PEM }}
+      PGCONNECT_TIMEOUT: '10'
+    steps:
+      - name: Check restricted runtime connection
+        env:
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          TAVILY_API_KEY: ${{ secrets.TAVILY_API_KEY }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          UNREAL_SPEECH_API_KEY: ${{ secrets.UNREAL_SPEECH_API_KEY }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          for key in PGHOST PGUSER PGPASSWORD GROQ_API_KEY TAVILY_API_KEY CLOUDFLARE_ACCOUNT_ID CLOUDFLARE_API_TOKEN UNREAL_SPEECH_API_KEY; do
+            if [[ -z "${!key:-}" ]]; then
+              echo "::error::Missing configuration: $key"
+              exit 1
+            fi
+            echo "$key present"
+          done
+          if ! command -v psql >/dev/null; then
+            echo "::error::PostgreSQL client missing"
+            exit 1
+          fi
+          echo "PostgreSQL client present"
+          test -n "$CLOUD_DB_CA_PEM" || { echo "::error::Supabase CA certificate missing"; exit 1; }
+          export PGSSLROOTCERT="$RUNNER_TEMP/supabase-ca.pem"
+          umask 077
+          printf '%s\n' "$CLOUD_DB_CA_PEM" > "$PGSSLROOTCERT"
+          openssl x509 -in "$PGSSLROOTCERT" -noout -checkend 0
+          echo "Supabase CA configured"
+          psql -X -w -v ON_ERROR_STOP=1 <<'SQL'
+          begin read only;
+          do $$ begin
+            if current_user <> 'oddly_worker'
+              or not has_function_privilege(current_user,'oddly_cloud.reserve_voice(uuid,uuid,text,text)','EXECUTE')
+              or not has_function_privilege(current_user,'oddly_cloud.reserve_rate_limited_request(uuid,uuid,text,bigint)','EXECUTE')
+              or has_table_privilege(current_user,'oddly_cloud.tts_usage','INSERT')
+              or has_table_privilege(current_user,'oddly_cloud.workflow_approvals','INSERT')
+              then raise exception 'invalid worker privileges'; end if;
+          end $$;
+          rollback;
+          SQL
