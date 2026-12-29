@@ -30,10 +30,13 @@ export async function runResearchPipeline(input:{brief:string;dnsQualification?:
    sources.splice(3);
    for(const source of sources){
      const index=source.text.search(/A RDATA format.{0,200}ADDRESS|32 bit Internet address|host address/i);
-     if(index>0)Object.assign(source,{excerptOffset:Math.max(0,index-600)});
+     source.excerptOffset=Math.max(0,index-600);
+     // Persist precisely what both reviewers saw, keeping the original capture digest.
+     source.text=source.text.slice(source.excerptOffset,source.excerptOffset+3000);
    }
  }
- const review=await independentReview(primary,secondary,admit,plan.claimsToVerify,input.dnsQualification?sources.map(s=>{const offset=s.excerptOffset??0;return {...s,text:s.text.slice(offset,offset+3000)};}):sources,founderApprovedRegistry);
+ const review=await independentReview(primary,secondary,admit,plan.claimsToVerify,sources,founderApprovedRegistry);
+ if(input.dnsQualification)console.info("dual_review",review.agreed?"agreed":"hold");
  return {stage:review.agreed?"human_evidence_review":"evidence_hold",plan,sources,review,publishAllowed:false as const};
 }
 // This composition is for synthetic qualification only. Persistent authenticated approval is not implemented.

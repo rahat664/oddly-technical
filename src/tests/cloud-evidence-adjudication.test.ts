@@ -55,3 +55,19 @@ test("Michael requests require approval, free tier and quota before transport",a
  await assert.rejects(voice(true,true,"Test",new Response(new Uint8Array(2000001))),/response_limit/);
  assert.equal(calls,2);
 });
+
+test("review parses a single JSON fence and redacts transport and response failures",async t=>{
+ const old=process.env;
+ process.env={...old,ODDLY_CF_REVIEW:"enabled",CLOUDFLARE_ACCOUNT_ID:"f".repeat(32),CLOUDFLARE_API_TOKEN:"fixture"};
+ const lines:string[]=[];
+ const warn=console.warn;
+ t.after(()=>{process.env=old;console.warn=warn;});
+ console.warn=(...args)=>{lines.push(args.join(" "));};
+ const run=(transport:typeof fetch)=>new CloudGateway([cloudflareReviewer(transport)],async()=>true).generate("private",x=>x);
+ const reply=(response:string)=>run(async()=>Response.json({success:true,result:{response}}));
+ assert.deepEqual(await reply("\x60\x60\x60json\n{\"reviews\":[]}\n\x60\x60\x60"),{reviews:[]});
+ await assert.rejects(reply("private {}"));
+ await assert.rejects(run(async()=>new Response("private",{status:429})));
+ await assert.rejects(run(async()=>{throw Error("private");}));
+ assert.deepEqual(lines,["review_diagnostic cloudflare review_json_invalid","review_diagnostic cloudflare cloud_http_429","review_diagnostic cloudflare request_failed"]);
+});
