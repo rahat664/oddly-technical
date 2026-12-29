@@ -63,3 +63,44 @@ jobs:
           test "$(psql -XAtq -v ON_ERROR_STOP=1 -c "set role oddly_worker; select oddly_cloud.reserve_rate_limited_request('$j','$c','groq',101)")" = f
           test "$(psql -XAtq -v ON_ERROR_STOP=1 -c "set role oddly_worker; select oddly_cloud.reserve_rate_limited_request('$j','$c','groq',60)")" = t
           echo 'Rolling rate and concurrent reservation assertions passed'
+      - name: Race eight worker sessions for three remaining voice slots
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$PGHOST" = localhost
+          dir=$(mktemp -d)
+          psql -XAtq -v ON_ERROR_STOP=1 > "$dir/jobs" <<'SQL'
+          do $$
+          declare j uuid; o uuid:=gen_random_uuid(); e text; h text; t text; digest text;
+          begin
+           for i in 1..4 loop
+           j:=gen_random_uuid();
+           insert into oddly_cloud.cloud_jobs(id,dedupe_key,status) values(j,'voice-race-'||i,'running');
+           insert into oddly_cloud.cloud_execution_locks values(j,o,clock_timestamp()+interval '5 minutes');
+           e:=oddly_cloud.save_checkpoint(j,o,'evidence','{}');
+           insert into oddly_cloud.workflow_approvals(job_id,stage,content_hash) values(j,'evidence',e);
+           t:=repeat('x',1000);
+           digest:=encode(sha256(convert_to(t,'UTF8')),'hex');
+           h:=oddly_cloud.save_checkpoint(j,o,'draft',jsonb_build_object('evidenceHash',e,'quality',jsonb_build_object('candidatePassed',true),'script',jsonb_build_object('draft',jsonb_build_object('segments',jsonb_build_array(jsonb_build_object('narration',t))))));
+           if oddly_cloud.reserve_voice(j,o,h,digest) then raise exception 'unapproved'; end if;
+           insert into oddly_cloud.workflow_approvals(job_id,stage,content_hash) values(j,'draft',h);
+           end loop;
+           update oddly_cloud.tts_policy set enabled=true;
+          end $$;
+          select j.id,l.owner_token,c.content_hash,encode(sha256(convert_to(repeat('x',1000),'UTF8')),'hex')
+          from oddly_cloud.cloud_jobs j join oddly_cloud.cloud_execution_locks l on j.id=l.job_id
+          join oddly_cloud.workflow_checkpoints c on j.id=c.job_id
+          where j.dedupe_key like 'voice-race-%' and c.stage='draft' order by j.dedupe_key;
+          SQL
+          test "$(wc -l < "$dir/jobs")" -eq 4
+          pids=()
+          while IFS='|' read -r job owner hash digest; do
+            for attempt in 1 2; do
+              psql -XAtq -v ON_ERROR_STOP=1 -c "set role oddly_worker; select oddly_cloud.reserve_voice('$job','$owner','$hash','$digest')" > "$dir/result-$job-$attempt" &
+              pids+=("$!")
+            done
+          done < "$dir/jobs"
+          for pid in "${pids[@]}"; do wait "$pid"; done
+          test "$(cat "$dir"/result-* | sort | tr -d '\n')" = fffffttt
+          test "$(psql -XAtq -v ON_ERROR_STOP=1 -c 'select count(distinct job_id),sum(characters) from oddly_cloud.tts_usage')" = '3|3000'
+          echo 'Eight calls, three unique reservations, five denials, 3000 characters'
