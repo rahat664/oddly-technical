@@ -16,10 +16,10 @@ jobs:
     timeout-minutes: 18
     env:
       # A reviewed one-shot request must specify an existing job and a UTC expiry.
-      ODDLY_STAGE: disabled
-      ODDLY_JOB: ''
-      REQUEST_EXPIRES: '0'
-      ODDLY_QUALIFICATION: disabled
+      ODDLY_STAGE: draft
+      ODDLY_JOB: 'ecf49137-7c67-4522-8eec-472c0ee007d0'
+      REQUEST_EXPIRES: '1798556674'
+      ODDLY_QUALIFICATION: free-only
     steps:
       - uses: actions/checkout@v4
         with:
