@@ -17,7 +17,7 @@ export class CloudGateway {
       } catch (error) {
         if(provider.name==="cloudflare" || provider.name==="groq"){
           const code=error instanceof Error?error.message:"";
-          const safe=/^(cloud_http_[1-5][0-9]{2}|review_unavailable|review_failed|review_json_invalid|invalid_review|invalid_source_quote|insufficient_publisher_diversity|invalid_claim_index|incomplete_adjudication|cloud_credential_missing)$/.test(code)
+          const safe=/^(cloud_http_[1-5][0-9]{2}|invalid_scene_mapping|visual_schema_invalid|review_unavailable|review_failed|review_json_invalid|invalid_review|invalid_source_quote|insufficient_publisher_diversity|invalid_claim_index|incomplete_adjudication|cloud_credential_missing)$/.test(code)
             ?code:error instanceof SyntaxError?"invalid_json":error instanceof Error && ["AbortError","TimeoutError"].includes(error.name)?"timeout":"request_failed";
           console.warn("review_diagnostic",provider.name,safe);
         }

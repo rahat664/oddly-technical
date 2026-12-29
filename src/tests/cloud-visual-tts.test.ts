@@ -16,3 +16,10 @@ test("TTS disabled by default",async()=>{
  try{await assert.rejects(groqVoiceEvaluation(async()=>{assert.fail("network called");}).synthesize("Example",AbortSignal.timeout(1000)));}
  finally{if(old!==undefined)process.env.ODDLY_TTS_EVALUATION=old;}
 });
+
+test("only complete one-based visual permutations are normalized",async()=>{
+ const plan=(indices:number[])=>planVisuals(new CloudGateway([{name:"groq",generate:async()=>({scenes:indices.map(segmentIndex=>({segmentIndex,kind:"diagram",caption:String(segmentIndex),description:"Example scene"}))})}],async()=>true),["a","b","c"]);
+ assert.deepEqual((await plan([3,1,2])).scenes.map(s=>[s.segmentIndex,s.caption]),[[0,"1"],[1,"2"],[2,"3"]]);
+ await assert.rejects(plan([0,1,3]));
+ await assert.rejects(plan([1,1,3]));
+});
