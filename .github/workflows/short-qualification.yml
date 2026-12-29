@@ -16,10 +16,10 @@ jobs:
     timeout-minutes: 18
     env:
       # A reviewed one-shot request must specify an existing job and a UTC expiry.
-      ODDLY_STAGE: disabled
-      ODDLY_JOB: ''
-      REQUEST_EXPIRES: '0'
-      ODDLY_QUALIFICATION: disabled
+      ODDLY_STAGE: evidence
+      ODDLY_JOB: 'ecf49137-7c67-4522-8eec-472c0ee007d0'
+      REQUEST_EXPIRES: '1798550239'
+      ODDLY_QUALIFICATION: free-only
     steps:
       - uses: actions/checkout@v4
         with:
@@ -76,7 +76,7 @@ jobs:
           commit;
           \else
           rollback;
-          do $ begin raise exception 'qualification_job_unavailable'; end $;
+          do $$ begin raise exception 'qualification_job_unavailable'; end $$;
           \endif
           SQL
           if [[ "$ODDLY_STAGE" = evidence ]]; then export ODDLY_CF_REVIEW=enabled; fi
