@@ -1,0 +1,98 @@
+name: Single Short qualification
+on:
+  push:
+    branches: [cloud-ai-gateway]
+    paths: ['.github/workflows/short-qualification.yml']
+permissions:
+  contents: read
+concurrency:
+  group: single-short-qualification
+  cancel-in-progress: false
+jobs:
+  qualify:
+    if: github.run_attempt == 1
+    environment: cloud-runtime
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    env:
+      # A reviewed one-shot request must specify an existing job and a UTC expiry.
+      ODDLY_STAGE: disabled
+      ODDLY_JOB: ''
+      REQUEST_EXPIRES: '0'
+      ODDLY_QUALIFICATION: disabled
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: corepack enable && pnpm install --frozen-lockfile
+      - name: Validate entry point without credentials
+        run: |
+          pnpm exec tsx --eval 'import {qualifyStage} from "./src/cloud/qualification.ts"; import assert from "node:assert/strict"; assert.rejects(qualifyStage(),/ODDLY_OWNER/).catch(()=>process.exit(1))'
+      - name: Validate bounded stage request
+        if: env.ODDLY_STAGE != 'disabled'
+        run: |
+          set -euo pipefail
+          [[ "$ODDLY_STAGE" =~ ^(evidence|draft|media)$ ]]
+          [[ "$ODDLY_JOB" =~ ^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$ ]]
+          [[ "$ODDLY_QUALIFICATION" = free-only ]]
+          [[ "$REQUEST_EXPIRES" =~ ^[0-9]{10}$ ]]
+          now=$(date +%s)
+          (( REQUEST_EXPIRES > now && REQUEST_EXPIRES <= now+1800 ))
+      - if: env.ODDLY_STAGE == 'media'
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg librsvg2-bin
+      - name: Execute exactly one leased stage
+        if: env.ODDLY_STAGE != 'disabled'
+        env:
+          PGHOST: ${{ vars.CLOUD_DB_HOST }}
+          PGPORT: '5432'
+          PGDATABASE: postgres
+          PGUSER: ${{ vars.CLOUD_DB_USER }}
+          PGPASSWORD: ${{ secrets.CLOUD_DB_PASSWORD }}
+          PGSSLMODE: verify-full
+          CLOUD_DB_CA_PEM: ${{ vars.CLOUD_DB_CA_PEM }}
+          PGCONNECT_TIMEOUT: '10'
+          GROQ_API_KEY: ${{ env.ODDLY_STAGE != 'media' && secrets.GROQ_API_KEY || '' }}
+          TAVILY_API_KEY: ${{ env.ODDLY_STAGE == 'evidence' && secrets.TAVILY_API_KEY || '' }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ env.ODDLY_STAGE == 'evidence' && secrets.CLOUDFLARE_ACCOUNT_ID || '' }}
+          CLOUDFLARE_API_TOKEN: ${{ env.ODDLY_STAGE == 'evidence' && secrets.CLOUDFLARE_API_TOKEN || '' }}
+          UNREAL_SPEECH_API_KEY: ${{ env.ODDLY_STAGE == 'media' && secrets.UNREAL_SPEECH_API_KEY || '' }}
+        run: |
+          set -euo pipefail
+          umask 077
+          export PGSSLROOTCERT="$RUNNER_TEMP/ca.pem"
+          printf '%s\n' "$CLOUD_DB_CA_PEM" > "$PGSSLROOTCERT"
+          [[ "$(psql -XAtw -c 'select current_user')" = oddly_worker ]]
+          (( REQUEST_EXPIRES > $(date +%s) ))
+          ODDLY_OWNER=$(cat /proc/sys/kernel/random/uuid)
+          export ODDLY_OWNER
+          echo "::add-mask::$ODDLY_OWNER"
+          psql -Xwq -v ON_ERROR_STOP=1 -v job="$ODDLY_JOB" -v owner="$ODDLY_OWNER" <<'SQL'
+          begin;
+          select coalesce(oddly_cloud.claim_job(:'owner'::uuid)=:'job'::uuid,false) as matched \gset
+          \if :matched
+          commit;
+          \else
+          rollback;
+          do $ begin raise exception 'qualification_job_unavailable'; end $;
+          \endif
+          SQL
+          if [[ "$ODDLY_STAGE" = evidence ]]; then export ODDLY_CF_REVIEW=enabled; fi
+          if [[ "$ODDLY_STAGE" = media ]]; then export ODDLY_UNREAL_VOICE=enabled ODDLY_UNREAL_FREE=qualified; fi
+          pnpm exec tsx --eval '
+            import {qualifyStage} from "./src/cloud/qualification.ts";
+            import {copyFileSync} from "node:fs";
+            qualifyStage().then(r=>{
+              console.log(r.stage);
+              if(r.publishAllowed!==false || r.stage!=="approval_hold")throw Error();
+              if(process.env.ODDLY_STAGE==="media")copyFileSync(r.path,"review.mp4");
+            }).catch(()=>{console.error("Qualification held");process.exitCode=1})'
+      - uses: actions/upload-artifact@v4
+        if: success() && env.ODDLY_STAGE == 'media'
+        with:
+          name: review-short
+          path: review.mp4
+          retention-days: 1
+          if-no-files-found: error
