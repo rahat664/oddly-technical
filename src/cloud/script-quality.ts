@@ -7,6 +7,6 @@ export async function reviewScript(gateway:CloudGateway,segments:readonly {narra
  const r=schema.parse(value).reviews;
  if(r.length!==segments.length||new Set(r.map(x=>x.segmentIndex)).size!==segments.length||r.some(x=>x.segmentIndex>=segments.length))throw new Error("incomplete_script_review");
  return r;
- });
+ },"quality");
  return {reviews,candidatePassed:reviews.every(x=>x.verdict==="consistent"),voiceAllowed:false as const};
 }

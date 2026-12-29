@@ -8,14 +8,30 @@ function key(name: string): string {
 }
 async function request(url: string, headers: Record<string,string>, body: unknown, signal: AbortSignal, transport: Fetcher): Promise<any> {
   const response = await transport(url, {method:"POST", headers:{"Content-Type":"application/json", ...headers}, body:JSON.stringify(body), signal, redirect:"error"});
+  if(response.status===400 && url==="https://api.groq.com/openai/v1/chat/completions"){
+    const err=(await response.json().catch(()=>null))?.error;
+    const allowed=["json_validate_failed","context_length_exceeded","invalid_request_error","tool_use_failed"];
+    const code=allowed.find(k=>k===err?.code)??allowed.find(k=>k===err?.type)??"other";
+    throw Error("groq_400_"+code);
+  }
   if (!response.ok) throw new Error("cloud_http_" + response.status);
   return response.json();
 }
+const str={type:"string"}, index={type:"integer"};
+const array=(items:object)=>({type:"array",items});
+const record=(properties:Record<string,object>)=>({type:"object",properties,required:Object.keys(properties),additionalProperties:false});
+const shapes={
+ script:record({title:str,segments:array(record({narration:str,claimIndices:array(index)}))}),
+ quality:record({reviews:array(record({segmentIndex:index,verdict:{...str,enum:["consistent","unsupported","uncertain"]},reason:str}))}),
+ visuals:record({scenes:array(record({segmentIndex:index,kind:{...str,enum:["diagram","kinetic_text","abstract_geometry"]},caption:str,description:str}))}),
+ metadata:record({title:str,description:str,hashtags:array(str),tags:array(str)})
+};
 export function groqProvider(transport: Fetcher = fetch): CloudProvider {
-  return {name:"groq", async generate(prompt, signal) {
+  return {name:"groq", async generate(prompt, signal,kind) {
     const result = await request("https://api.groq.com/openai/v1/chat/completions",
       {Authorization:"Bearer " + key("GROQ_API_KEY")},
-      {model:"openai/gpt-oss-20b", messages:[{role:"user",content:prompt}], response_format:{type:"json_object"}, max_completion_tokens:2048},signal,transport);
+      {model:"openai/gpt-oss-20b", messages:[{role:"user",content:prompt}], response_format:kind?{type:"json_schema",json_schema:{name:kind,strict:true,schema:shapes[kind]}}:{type:"json_object"}, max_completion_tokens:2048},signal,transport);
+    if(result.choices?.[0]?.finish_reason==="length")throw Error("groq_truncated");
     return JSON.parse(result.choices[0].message.content);
   }};
 }

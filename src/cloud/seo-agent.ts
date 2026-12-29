@@ -12,6 +12,6 @@ export async function draftMetadata(gateway:CloudGateway,topic:string,narration:
  const description=m.description+"\n\nSources:\n"+urls.join("\n")+"\n\n"+hashtags.join(" ");
  if(Buffer.byteLength(description,"utf8")>5000)throw new Error("description_budget");
  return {title:m.title,description,tags,hashtags};
- });
+ },"metadata");
  return {metadata,status:"metadata_requires_review" as const,publishAllowed:false as const};
 }

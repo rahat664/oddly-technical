@@ -10,7 +10,7 @@ export async function draftScript(gateway:CloudGateway,topic:string,reviewedClai
  if(words<90||words>140)throw new Error("script_word_budget");
  assertSpokenNarration(r.segments);
  return r;
- });
+ },"script");
  return {draft,status:"draft_requires_review" as const,publishAllowed:false as const};
 }
 

@@ -14,6 +14,6 @@ export async function planVisuals(gateway:CloudGateway,narration:readonly string
  }
  if(r.length!==narration.length||new Set(r.map(s=>s.segmentIndex)).size!==r.length||r.some(s=>s.segmentIndex>=narration.length))throw new Error("invalid_scene_mapping");
  return r.sort((a,b)=>a.segmentIndex-b.segmentIndex);
- });
+ },"visuals");
  return {scenes,status:"storyboard_requires_review" as const,renderAllowed:false as const};
 }
