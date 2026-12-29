@@ -20,7 +20,7 @@ export async function runResearchPipeline(input:{brief:string;dnsQualification?:
    const urls=["https://developer.mozilla.org/en-US/docs/Glossary/DNS","https://www.rfc-editor.org/rfc/rfc1035.txt"];
    candidates.unshift(...urls.map(url=>({url,title:"DNS",excerpt:"",query:"DNS",status:"unverified" as const})));
  }
- const sources=[];
+ const sources:Array<Awaited<ReturnType<typeof captureSource>> & {excerptOffset?:number}>=[];
  for(const c of candidates.filter(c=>founderApprovedRegistry.some(p=>p.origin===new URL(c.url).origin)).slice(0,10)){
  if(input.dnsQualification && sources.some(s=>new URL(s.url).origin===new URL(c.url).origin))continue;
  try{sources.push(await captureSource(c,founderApprovedRegistry,transport));}catch{/* unavailable sources cannot count as evidence */}
@@ -33,7 +33,7 @@ export async function runResearchPipeline(input:{brief:string;dnsQualification?:
      if(index>0)Object.assign(source,{excerptOffset:Math.max(0,index-600)});
    }
  }
- const review=await independentReview(primary,secondary,admit,plan.claimsToVerify,input.dnsQualification?sources.map(s=>{const offset=(s as {excerptOffset?:number}).excerptOffset??0;return {...s,text:s.text.slice(offset,offset+3000)};}):sources,founderApprovedRegistry);
+ const review=await independentReview(primary,secondary,admit,plan.claimsToVerify,input.dnsQualification?sources.map(s=>{const offset=s.excerptOffset??0;return {...s,text:s.text.slice(offset,offset+3000)};}):sources,founderApprovedRegistry);
  return {stage:review.agreed?"human_evidence_review":"evidence_hold",plan,sources,review,publishAllowed:false as const};
 }
 // This composition is for synthetic qualification only. Persistent authenticated approval is not implemented.
