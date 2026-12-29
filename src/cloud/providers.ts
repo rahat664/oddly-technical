@@ -30,7 +30,7 @@ export function groqProvider(transport: Fetcher = fetch): CloudProvider {
   return {name:"groq", async generate(prompt, signal,kind) {
     const result = await request("https://api.groq.com/openai/v1/chat/completions",
       {Authorization:"Bearer " + key("GROQ_API_KEY")},
-      {model:"openai/gpt-oss-20b", messages:[{role:"user",content:prompt}], response_format:kind?{type:"json_schema",json_schema:{name:kind,strict:true,schema:shapes[kind]}}:{type:"json_object"}, max_completion_tokens:2048},signal,transport);
+      {model:"openai/gpt-oss-20b", ...(kind?{reasoning_effort:"low",temperature:0}:{}),messages:[{role:"user",content:prompt}], response_format:kind?{type:"json_schema",json_schema:{name:kind,strict:true,schema:shapes[kind]}}:{type:"json_object"}, max_completion_tokens:2048},signal,transport);
     if(result.choices?.[0]?.finish_reason==="length")throw Error("groq_truncated");
     return JSON.parse(result.choices[0].message.content);
   }};
