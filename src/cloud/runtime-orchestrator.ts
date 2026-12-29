@@ -25,7 +25,9 @@ export async function runCheckpointedResearch(state:State,input:Parameters<typeo
  const claims=evidence.plan.claimsToVerify;
  const script=await draftScript(gateway,evidence.plan.topic,claims,{approved:true,mode:"draft_only"});
  const quality=await reviewScript(gateway,script.draft.segments,claims);
- if(!quality.candidatePassed){await guard();await state.pause();return {stage:"script_hold" as const,publishAllowed:false as const};}
+ if(!quality.candidatePassed){
+   for(const r of quality.reviews)console.info("segment_verdict",r.segmentIndex,r.verdict);
+   await guard();await state.pause();return {stage:"script_hold" as const,publishAllowed:false as const};}
  const narration=script.draft.segments.map(s=>s.narration);
  const visuals=await planVisuals(gateway,narration);
  const metadata=await draftMetadata(gateway,evidence.plan.topic,narration.join(" "),evidence.sources.map(s=>s.url));
