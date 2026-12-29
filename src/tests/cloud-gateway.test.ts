@@ -33,7 +33,10 @@ test("Groq draft stages use closed schemas and redact 400 details",async t=>{
  process.env.GROQ_API_KEY="fixture";
  for(const kind of ["script","quality","visuals","metadata"] as const){
    const provider=groqProvider(async(_,init)=>{
-     const fmt=JSON.parse(String(init?.body)).response_format;
+     const body=JSON.parse(String(init?.body));
+     assert.equal(body.reasoning_effort,"low");
+     assert.equal(body.temperature,0);
+     const fmt=body.response_format;
      assert.equal(fmt.type,"json_schema");
      assert.equal(fmt.json_schema.name,kind);
      assert.equal(fmt.json_schema.strict,true);
