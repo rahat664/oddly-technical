@@ -1,7 +1,7 @@
 import {renderApproved} from "./approved-media.js";
 import {z} from "zod";
 import {CloudGateway} from "./gateway.js";
-import {draftScript} from "./script-writer.js";
+import {assertSpokenNarration,draftScript} from "./script-writer.js";
 import {reviewScript} from "./script-quality.js";
 import {planVisuals} from "./visual-agent.js";
 import {draftMetadata} from "./seo-agent.js";
@@ -26,6 +26,12 @@ export async function runCheckpointedResearch(state:State,input:Parameters<typeo
    state.draftPart?state.draftPart(approved!.hash,part,produce):produce();
  const claims=evidence.plan.claimsToVerify;
  const script=await resume("script",()=>draftScript(gateway,evidence.plan.topic,claims,{approved:true,mode:"draft_only"}));
+ try{assertSpokenNarration(script.draft.segments);}
+ catch{
+   console.warn("saved_narration_requires_revision");
+   await guard();await state.pause();
+   return {stage:"script_hold" as const,publishAllowed:false as const};
+ }
  const quality=await resume("review",()=>reviewScript(gateway,script.draft.segments,claims));
  if(!quality.candidatePassed){
    for(const r of quality.reviews)console.info("segment_verdict",r.segmentIndex,r.verdict);

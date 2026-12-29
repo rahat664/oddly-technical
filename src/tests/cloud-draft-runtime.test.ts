@@ -49,3 +49,11 @@ test("failed review and visual requests resume without paying for finished stage
  assert.equal(calls,6);
  assert.equal(saved.length,1);
 });
+
+import {assertSpokenNarration} from "../cloud/script-writer.js";
+test("spoken text excludes citation markers and fits the full video budget",()=>{
+ assert.throws(()=>assertSpokenNarration([{narration:"DNS [0]"}]),/spoken_citation/);
+ assert.throws(()=>assertSpokenNarration([{narration:"Test [1, 2]"}]),/spoken_citation/);
+ assert.throws(()=>assertSpokenNarration([{narration:"a".repeat(500)},{narration:"b".repeat(500)}]),/voice_length/);
+ assert.doesNotThrow(()=>assertSpokenNarration([{narration:"a".repeat(1000)}]));
+});
