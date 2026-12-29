@@ -20,6 +20,9 @@ begin
  digest:=encode(sha256(convert_to('{"a": 1}','UTF8')),'hex');
  insert into oddly_cloud.cloud_video_budget values(j,(clock_timestamp() at time zone 'Asia/Dhaka')::date-10,i,17,11);
  perform oddly_cloud.finish_job(j,j,'paused');
+ insert into oddly_cloud.cloud_execution_locks values(j,o,clock_timestamp()+interval '1 minute');
+ if oddly_cloud.revise_script(j,e,digest,'test') then raise exception 'active lease'; end if;
+ update oddly_cloud.cloud_execution_locks set expires_at=clock_timestamp()-interval '5 minutes' where job_id=j;
  if oddly_cloud.revise_script(j,e,'wrong','test') or not oddly_cloud.revise_script(j,e,digest,'test') then raise exception 'revision'; end if;
  if oddly_cloud.revise_script(j,e,digest,'test') or exists(select 1 from oddly_cloud.draft_parts where job_id=j and archived_revision is null)
  or not exists(select 1 from oddly_cloud.draft_history where job_id=j and parts->'script'='{"a":1}'::jsonb and parts?'review')
