@@ -22,7 +22,8 @@ export async function qualifyStage(){
  const reserve=runtimeAdmission(env.ODDLY_JOB,env.ODDLY_OWNER,6400);
  let lastGroq=0;
  return runCheckpointedResearch(state,{
-   brief:"How DNS translates a domain name into an IP address for beginners. Focus on one claim supported by two independent sources from Cloudflare, MDN, IETF or RFC Editor.",
+   dnsQualification:true,
+   brief:"How DNS translates a domain name into an IP address for beginners. One claim only: DNS can map domain names to IP addresses. Use two searches for MDN DNS glossary and RFC 1035.",
    primary:groqProvider(),secondary:cloudflareReviewer(),
    admit:async provider=>{
      // One full Groq minute per reservation. The orchestrator renews the lease.
